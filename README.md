@@ -2,6 +2,10 @@
 
 A unified addon for LatePoint that consolidates multiple productivity features into a single, lightweight plugin.
 
+1.1.2 - Final Update: Due to work commitment 1.1.2 will be the final update, it will include a few finished features, a few half finished features & a few barely started features. These are all able to be switched on via the Addons+ section. The main addition in 1.1.2 is Courses, Gift Cards & Dynamic Pricing. There is other features like Waiting Lists etc... in Beta/Coming Soon which I just never finished or tested thouroughly enough to move out. 
+
+The release has been added in the Release page and I will upload the files here eventually.
+
 ## Features
 
 ### 🎯 Bulk Services
