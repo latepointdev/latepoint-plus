@@ -1,0 +1,245 @@
+/**
+ * Courses Admin Styles
+ */
+
+/* ===== Stats Cards ===== */
+.lp-courses-stats {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.lp-stat-card {
+    background: #f9fafb;
+    border: 1px solid #e2e7ee;
+    border-radius: 8px;
+    padding: 12px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    min-width: 80px;
+}
+
+.lp-stat-card:hover,
+.lp-stat-card.active {
+    border-color: var(--latepoint-color-primary, #635dff);
+    background: var(--latepoint-color-primary-faded, #f6f5ff);
+}
+
+.lp-stat-count {
+    display: block;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--latepoint-text-color-dark, #1f2735);
+}
+
+.lp-stat-label {
+    display: block;
+    font-size: 11px;
+    text-transform: uppercase;
+    color: var(--latepoint-text-color-light, #8f9ba9);
+    margin-top: 2px;
+    font-weight: 600;
+}
+
+/* ===== Status badges ===== */
+.lp-course-status {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 20px;
+    text-transform: capitalize;
+}
+
+.lp-course-status.published {
+    background: var(--latepoint-color-success-faded, #e8f5e9);
+    color: var(--latepoint-color-success, #2e7d32);
+}
+
+.lp-course-status.draft {
+    background: var(--latepoint-color-grey-faded, #eceff1);
+    color: var(--latepoint-color-grey, #607d8b);
+}
+
+.lp-course-status.cancelled {
+    background: var(--latepoint-color-danger-faded, #ffebee);
+    color: var(--latepoint-color-danger, #c62828);
+}
+
+/* ===== Course Title Link ===== */
+.lp-course-title-link {
+    color: var(--latepoint-text-color-dark, #1f2735);
+    text-decoration: none;
+    transition: color 0.15s;
+}
+
+.lp-course-title-link:hover {
+    color: var(--latepoint-color-primary, #635dff);
+}
+
+/* ===== Course Builder ===== */
+.lp-course-builder-w {
+    padding: 20px;
+}
+
+/* Quick Fill & Manual Add blocks */
+.lp-quick-fill-w,
+.lp-manual-add-w {
+    background: #fff;
+    border: 1px solid var(--latepoint-border-color, #e2e7ee);
+    border-radius: var(--latepoint-border-radius-lg, 8px);
+    padding: 15px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+}
+
+.lp-help-text {
+    font-size: 13px;
+    color: var(--latepoint-text-color-light, #8f9ba9);
+    margin: 0 0 12px;
+    line-height: 1.4;
+}
+
+/* Weekday Chips */
+.lp-weekday-picker {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.lp-weekday-chip {
+    cursor: pointer;
+    margin: 0;
+}
+
+.lp-weekday-chip input {
+    display: none;
+}
+
+.lp-weekday-chip span {
+    display: inline-block;
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    background: #fff;
+    border: 1px solid var(--latepoint-border-color, #ddd);
+    border-radius: 20px;
+    color: var(--latepoint-text-color, #555);
+    transition: all 0.2s;
+    user-select: none;
+}
+
+.lp-weekday-chip input:checked+span {
+    background: var(--latepoint-color-primary, #635dff);
+    border-color: var(--latepoint-color-primary, #635dff);
+    color: #fff;
+}
+
+.lp-weekday-chip:hover span {
+    border-color: var(--latepoint-color-primary, #635dff);
+}
+
+/* Session Rows */
+.lp-sessions-list-w {
+    border: 1px solid var(--latepoint-border-color, #e2e7ee);
+    border-radius: var(--latepoint-border-radius-lg, 8px);
+    overflow: hidden;
+    background: #fff;
+}
+
+.lp-sessions-list-w>.os-section-header {
+    background: var(--latepoint-bg-color-light, #f9fafb);
+    padding: 12px 15px;
+    margin: 0;
+    border-bottom: 1px solid var(--latepoint-border-color, #e2e7ee);
+}
+
+.lp-sessions-list-w>.os-section-header h4 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+#lp-sessions-container {
+    max-height: 400px;
+    overflow-y: auto;
+}
+
+.lp-session-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 15px;
+    border-bottom: 1px solid var(--latepoint-border-color-light, #f0f0f0);
+    transition: background 0.15s;
+}
+
+.lp-session-row:last-child {
+    border-bottom: none;
+}
+
+.lp-session-row:hover {
+    background: var(--latepoint-color-primary-faded, #f5f8ff);
+}
+
+.lp-session-info {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    font-size: 13px;
+    flex: 1;
+}
+
+.lp-session-day {
+    font-weight: 700;
+    color: var(--latepoint-text-color-dark, #2c3e50);
+    min-width: 85px;
+}
+
+.lp-session-date {
+    color: var(--latepoint-text-color, #555);
+}
+
+.lp-session-time {
+    color: var(--latepoint-color-primary, #635dff);
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.lp-session-duration {
+    color: var(--latepoint-text-color-light, #999);
+    font-size: 11px;
+}
+
+.lp-remove-session-btn {
+    background: none;
+    border: none;
+    color: #ccc;
+    cursor: pointer;
+    padding: 4px;
+    transition: color 0.15s;
+}
+
+.lp-remove-session-btn:hover {
+    color: #e74c3c;
+}
+
+/* ===== Responsive ===== */
+@media (max-width: 600px) {
+    .lp-session-info {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 2px;
+    }
+
+    .lp-weekday-picker {
+        gap: 4px;
+    }
+
+    .lp-weekday-chip span {
+        padding: 4px 8px;
+        font-size: 11px;
+    }
+}

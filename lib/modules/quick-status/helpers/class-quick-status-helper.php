@@ -29,8 +29,23 @@ if (!class_exists('OsPlusQuickStatusHelper')):
         /**
          * Add toggle button to service tile
          */
+        /**
+         * Who may switch a service on or off: whoever LatePoint lets edit services (so
+         * LatePoint's own roles work), falling back to site administrators.
+         */
+        private static function can_toggle()
+        {
+            if (class_exists('OsRolesHelper') && method_exists('OsRolesHelper', 'can_user')) {
+                return (bool) OsRolesHelper::can_user('service__edit');
+            }
+            return current_user_can('manage_options');
+        }
+
         public static function add_toggle_button($service)
         {
+            if (!self::can_toggle()) {
+                return;
+            }
             $status = $service->is_active() ? 'active' : 'disabled';
             $button_text = $status === 'active' ? __('Disable', 'latepoint-plus') : __('Enable', 'latepoint-plus');
 
@@ -47,7 +62,7 @@ if (!class_exists('OsPlusQuickStatusHelper')):
         {
             check_ajax_referer('lp_toggle_service_nonce', 'nonce');
 
-            if (!current_user_can('manage_options')) {
+            if (!self::can_toggle()) {
                 wp_send_json_error(array('message' => __('Unauthorized', 'latepoint-plus')));
             }
 
@@ -63,8 +78,20 @@ if (!class_exists('OsPlusQuickStatusHelper')):
                 wp_send_json_error(array('message' => __('Service not found', 'latepoint-plus')));
             }
 
-            // Toggle status
-            $new_status = $service->is_active() ? LATEPOINT_SERVICE_STATUS_DISABLED : LATEPOINT_SERVICE_STATUS_ACTIVE;
+            // The browser says which state it wants (not "flip it"), so a double click or a
+            // stale page cannot undo the change.
+            $target = isset($_POST['target_status']) ? sanitize_key(wp_unslash($_POST['target_status'])) : '';
+            if ($target !== 'active' && $target !== 'disabled') {
+                wp_send_json_error(array('message' => __('Invalid status', 'latepoint-plus')));
+            }
+            $new_status = $target === 'active' ? LATEPOINT_SERVICE_STATUS_ACTIVE : LATEPOINT_SERVICE_STATUS_DISABLED;
+            if ($service->status === $new_status) {
+                wp_send_json_success(array(
+                    'new_status' => $target,
+                    'button_text' => $target === 'active' ? __('Disable', 'latepoint-plus') : __('Enable', 'latepoint-plus'),
+                    'message' => __('Service status updated', 'latepoint-plus')
+                ));
+            }
             $service->status = $new_status;
 
             if ($service->save()) {
@@ -83,6 +110,3 @@ if (!class_exists('OsPlusQuickStatusHelper')):
     }
 
 endif;
-
-// Initialize the helper when LatePoint is ready
-add_action('latepoint_init', array('OsPlusQuickStatusHelper', 'init'));

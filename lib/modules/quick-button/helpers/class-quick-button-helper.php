@@ -182,11 +182,14 @@ if (!class_exists('OsPlusQuickButtonHelper')):
             <script type="text/javascript">
                 jQuery(document).ready(function ($) {
                     // Create the quick button
+                    // Label and icon are passed as JSON and set as text/class, so a quote in a
+                    // translated label cannot break the script.
                     var quickButton = $('<a>', {
-                        'href': <?php echo wp_json_encode($link_url); ?>,
-                        'class': 'latepoint-btn latepoint-btn-primary latepoint-quick-add-btn',
-                        'html': '<i class="latepoint-icon <?php echo esc_attr($config['icon']); ?>"></i><span><?php echo esc_html($config['label']); ?></span>'
-                    });
+                        'href': <?php echo wp_json_encode(esc_url_raw($link_url)); ?>,
+                        'class': 'latepoint-btn latepoint-btn-primary latepoint-quick-add-btn'
+                    })
+                        .append($('<i>').addClass('latepoint-icon ' + <?php echo wp_json_encode(preg_replace('/[^A-Za-z0-9_\- ]/', '', (string) $config['icon'])); ?>))
+                        .append($('<span>').text(<?php echo wp_json_encode((string) $config['label']); ?>));
 
                     // Find the page header and add the button
                     var pageHeader = $('.page-header-w');
@@ -211,6 +214,3 @@ if (!class_exists('OsPlusQuickButtonHelper')):
     }
 
 endif;
-
-// Initialize the helper when LatePoint is ready
-add_action( 'latepoint_init', array( 'OsPlusQuickButtonHelper', 'init' ) );

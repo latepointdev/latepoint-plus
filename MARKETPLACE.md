@@ -189,7 +189,7 @@ https://raw.githubusercontent.com/yourname/my-addon/main/lp-feed.json
 
 ## Questions?
 
-Open a [GitHub Discussion](https://github.com/latepointdev/latepoint-plus/discussions) or email us at **support@latepoint.dev*.
+Open a [GitHub Discussion](https://github.com/YOUR-ORG/latepoint-plus/discussions) or email us at **support@latepoint.com**.
 
 ---
 

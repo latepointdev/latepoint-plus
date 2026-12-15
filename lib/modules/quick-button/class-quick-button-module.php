@@ -29,6 +29,11 @@ if (!class_exists('OsPlusQuickButtonModule')):
         {
             // Enqueue admin assets
             add_action('latepoint_plus_enqueue_admin_assets', array(__CLASS__, 'enqueue_admin_assets'));
+
+            // Initialize helper hooks
+            if (class_exists('OsPlusQuickButtonHelper')) {
+                OsPlusQuickButtonHelper::init();
+            }
         }
 
         /**

@@ -20,8 +20,8 @@ if (!class_exists('LatePointPlus')):
         /**
          * Plugin version
          */
-        public $version = '1.0.0';
-        public $db_version = '1.0.0';
+        public $version = '1.1.3';
+        public $db_version = '1.1.3';
         public $addon_name = 'latepoint-plus';
 
         /**
@@ -106,18 +106,180 @@ if (!class_exists('LatePointPlus')):
         }
 
         /**
+         * Get list of available modules
+         */
+        public function get_available_modules()
+        {
+            return array(
+                'bulk-services' => array(
+                    'name' => __('Bulk Services', 'latepoint-plus'),
+                    'path' => 'bulk-services',
+                    'class' => 'OsPlusBulkServicesModule',
+                    'description' => __('Add multiple services to an order at once.', 'latepoint-plus'),
+                    'icon' => 'latepoint-icon latepoint-icon-layers',
+                    'image_url' => LATEPOINT_PLUS_PLUGIN_URL . 'assets/images/modules/bulk-services.png',
+                    'version' => '1.0.0'
+                ),
+                'quick-status' => array(
+                    'name' => __('Quick Status', 'latepoint-plus'),
+                    'path' => 'quick-status',
+                    'class' => 'OsPlusQuickStatusModule',
+                    'description' => __('Quickly change booking statuses from the dashboard.', 'latepoint-plus'),
+                    'icon' => 'latepoint-icon latepoint-icon-zap',
+                    'image_url' => LATEPOINT_PLUS_PLUGIN_URL . 'assets/images/modules/quick-status.png',
+                    'version' => '1.0.0'
+                ),
+                'quick-button' => array(
+                    'name' => __('Quick Button', 'latepoint-plus'),
+                    'path' => 'quick-button',
+                    'class' => 'OsPlusQuickButtonModule',
+                    'description' => __('Add a quick action button to the admin header.', 'latepoint-plus'),
+                    'icon' => 'latepoint-icon latepoint-icon-plus-circle',
+                    'image_url' => LATEPOINT_PLUS_PLUGIN_URL . 'assets/images/modules/quick-button.png',
+                    'version' => '1.0.0'
+                ),
+                'courses' => array(
+                    'name' => __('Courses', 'latepoint-plus'),
+                    'path' => 'courses',
+                    'class' => 'OsPlusCoursesModule',
+                    'description' => __('Create courses and block bookings with specific session dates, holiday awareness, and enrolment management.', 'latepoint-plus'),
+                    'icon' => 'latepoint-icon latepoint-icon-calendar',
+                    'image_url' => LATEPOINT_PLUS_PLUGIN_URL . 'assets/images/modules/courses.png',
+                    'version' => '1.1.2',
+                    'requires' => 'Pro Features'
+                ),
+                'dynamic-pricing' => array(
+                    'name' => __('Dynamic Pricing', 'latepoint-plus'),
+                    'path' => 'dynamic-pricing',
+                    'class' => 'OsPlusDynamicPricingModule',
+                    'description' => __('Create pricing rules based on date, time, service, and other conditions.', 'latepoint-plus'),
+                    'icon' => 'latepoint-icon latepoint-icon-trending-up',
+                    'image_url' => LATEPOINT_PLUS_PLUGIN_URL . 'assets/images/modules/dynamic-pricing.png',
+                    'version' => '1.1.3',
+                    'requires' => 'Pro Features'
+                ),
+                'gift-cards' => array(
+                    'name' => __('Gift Cards', 'latepoint-plus'),
+                    'path' => 'gift-cards',
+                    'class' => 'OsPlusGiftCardsModule',
+                    'description' => __('Create reusable gift card credits that customers can use across multiple bookings.', 'latepoint-plus'),
+                    'icon' => 'latepoint-icon latepoint-icon-tag',
+                    'image_url' => LATEPOINT_PLUS_PLUGIN_URL . 'assets/images/modules/gift-cards.png',
+                    'version' => '1.1.2'
+                ),
+                'airwallex' => array(
+                    'name' => __('Airwallex Payments', 'latepoint-plus'),
+                    'path' => 'airwallex',
+                    'class' => 'OsPlusAirwallexModule',
+                    'description' => __('Accept payments via Airwallex - global payment processing with competitive rates.', 'latepoint-plus'),
+                    'icon' => 'latepoint-icon latepoint-icon-credit-card',
+                    'image_url' => LATEPOINT_PLUS_PLUGIN_URL . 'assets/images/modules/airwallex.png',
+                    'version' => '1.1.2',
+                    'beta' => true
+                ),
+                'uiupdates' => array(
+                    'name' => __('UI Updates', 'latepoint-plus'),
+                    'path' => 'uiupdates',
+                    'class' => 'OsPlusUiUpdatesModule',
+                    'description' => __('UI enhancements and improvements for LatePoint admin interface.', 'latepoint-plus'),
+                    'icon' => 'latepoint-icon latepoint-icon-layout',
+                    'version' => '1.0.0',
+                    'always_on' => true
+                ),
+            );
+        }
+
+        /**
+         * Check if the LatePoint Pro Features addon is installed and active.
+         *
+         * @return bool
+         */
+        public function is_pro_features_active()
+        {
+            // Pro Features registers OsBundlesController and defines LATEPOINT_ADDON_PRO_VIEWS_ABSPATH
+            return class_exists('OsBundlesController') || defined('LATEPOINT_ADDON_PRO_VIEWS_ABSPATH');
+        }
+
+        /**
+         * Check if a module is active
+         */
+        public function is_module_active($module_id)
+        {
+            // Get module definition to check for special flags
+            $modules = $this->get_available_modules();
+
+            // If module doesn't exist in our list, it's not active
+            if (!isset($modules[$module_id])) {
+                return false;
+            }
+
+            $module = $modules[$module_id];
+
+            // Modules marked as "disabled" are never active
+            if (!empty($module['disabled'])) {
+                return false;
+            }
+
+            // Modules that require Pro Features cannot be active if Pro Features is not installed
+            if (!empty($module['requires']) && $module['requires'] === 'Pro Features' && !$this->is_pro_features_active()) {
+                return false;
+            }
+
+            // Beta modules require the global beta toggle to be enabled
+            if (!empty($module['beta'])) {
+                $beta_enabled = get_option('latepoint_plus_beta_enabled', false);
+                if (!$beta_enabled) {
+                    return false;
+                }
+            }
+
+            // Modules marked as "always_on" are always active
+            if (!empty($module['always_on'])) {
+                return true;
+            }
+
+            $active_modules = get_option('latepoint_plus_active_modules', false);
+
+            // If the option was never saved, stable modules are on by default (existing
+            // installs keep working). Beta modules are never on by default: they must be
+            // switched on explicitly, in addition to the beta toggle.
+            if ($active_modules === false || !is_array($active_modules)) {
+                return empty($module['beta']);
+            }
+
+            return !empty($active_modules[$module_id]);
+        }
+
+        /**
          * Load module helpers
          */
         private function load_module_helpers()
         {
-            // Bulk Services Module
-            require_once LATEPOINT_PLUS_PLUGIN_PATH . 'lib/modules/bulk-services/helpers/class-bulk-services-helper.php';
+            $modules = $this->get_available_modules();
+            foreach ($modules as $id => $module) {
+                if ($this->is_module_active($id)) {
+                    // Load main helper
+                    $helper_path = LATEPOINT_PLUS_PLUGIN_PATH . 'lib/modules/' . $module['path'] . '/helpers/class-' . $module['path'] . '-helper.php';
+                    if (file_exists($helper_path)) {
+                        require_once $helper_path;
+                    }
 
-            // Quick Status Module
-            require_once LATEPOINT_PLUS_PLUGIN_PATH . 'lib/modules/quick-status/helpers/class-quick-status-helper.php';
+                    if ($id === 'dynamic-pricing') {
+                        require_once LATEPOINT_PLUS_PLUGIN_PATH . 'lib/modules/dynamic-pricing/helpers/class-dynamic-pricing-rules-helper.php';
+                        require_once LATEPOINT_PLUS_PLUGIN_PATH . 'lib/modules/dynamic-pricing/helpers/class-dynamic-pricing-money-helper.php';
+                        require_once LATEPOINT_PLUS_PLUGIN_PATH . 'lib/modules/dynamic-pricing/helpers/class-dynamic-pricing-booking-helper.php';
+                    }
 
-            // Quick Button Module
-            require_once LATEPOINT_PLUS_PLUGIN_PATH . 'lib/modules/quick-button/helpers/class-quick-button-helper.php';
+                    if ($id === 'gift-cards') {
+                        require_once LATEPOINT_PLUS_PLUGIN_PATH . 'lib/modules/gift-cards/helpers/gift_cards_helper.php';
+                        require_once LATEPOINT_PLUS_PLUGIN_PATH . 'lib/modules/gift-cards/helpers/gift_cards_feature_helper.php';
+                    }
+                    if ($id === 'airwallex') {
+                        require_once LATEPOINT_PLUS_PLUGIN_PATH . 'lib/modules/airwallex/helpers/airwallex_api_helper.php';
+                        require_once LATEPOINT_PLUS_PLUGIN_PATH . 'lib/modules/airwallex/helpers/airwallex_payment_helper.php';
+                    }
+                }
+            }
         }
 
         /**
@@ -125,9 +287,27 @@ if (!class_exists('LatePointPlus')):
          */
         private function load_module_controllers()
         {
-            // Bulk Services Module
-            if (file_exists(LATEPOINT_PLUS_PLUGIN_PATH . 'lib/modules/bulk-services/controllers/class-bulk-services-controller.php')) {
-                require_once LATEPOINT_PLUS_PLUGIN_PATH . 'lib/modules/bulk-services/controllers/class-bulk-services-controller.php';
+            // Always load Addons Manager controller
+            if (file_exists(LATEPOINT_PLUS_PLUGIN_PATH . 'lib/modules/addons-manager/controllers/class-addons-manager-controller.php')) {
+                require_once LATEPOINT_PLUS_PLUGIN_PATH . 'lib/modules/addons-manager/controllers/class-addons-manager-controller.php';
+            }
+
+            $modules = $this->get_available_modules();
+            foreach ($modules as $id => $module) {
+                if ($this->is_module_active($id)) {
+                    // Standard controller
+                    $controller_path = LATEPOINT_PLUS_PLUGIN_PATH . 'lib/modules/' . $module['path'] . '/controllers/class-' . $module['path'] . '-controller.php';
+                    if (file_exists($controller_path)) {
+                        require_once $controller_path;
+                    }
+
+
+                    if ($id === 'gift-cards') {
+                        if (file_exists(LATEPOINT_PLUS_PLUGIN_PATH . 'lib/modules/gift-cards/controllers/gift_cards_controller.php')) {
+                            require_once LATEPOINT_PLUS_PLUGIN_PATH . 'lib/modules/gift-cards/controllers/gift_cards_controller.php';
+                        }
+                    }
+                }
             }
         }
 
@@ -136,18 +316,26 @@ if (!class_exists('LatePointPlus')):
          */
         private function load_module_classes()
         {
-            // Bulk Services Module
-            require_once LATEPOINT_PLUS_PLUGIN_PATH . 'lib/modules/bulk-services/class-bulk-services-module.php';
+            // Always load Addons Manager module
+            if (file_exists(LATEPOINT_PLUS_PLUGIN_PATH . 'lib/modules/addons-manager/class-addons-manager-module.php')) {
+                require_once LATEPOINT_PLUS_PLUGIN_PATH . 'lib/modules/addons-manager/class-addons-manager-module.php';
+                if (class_exists('OsPlusAddonsManagerModule')) {
+                    OsPlusAddonsManagerModule::init();
+                }
+            }
 
-            // Quick Status Module  
-            require_once LATEPOINT_PLUS_PLUGIN_PATH . 'lib/modules/quick-status/class-quick-status-module.php';
-
-            // Quick Button Module
-            require_once LATEPOINT_PLUS_PLUGIN_PATH . 'lib/modules/quick-button/class-quick-button-module.php';
-
-            // Initialize modules::init();
-            OsPlusQuickStatusModule::init();
-            OsPlusQuickButtonModule::init();
+            $modules = $this->get_available_modules();
+            foreach ($modules as $id => $module) {
+                if ($this->is_module_active($id)) {
+                    $class_path = LATEPOINT_PLUS_PLUGIN_PATH . 'lib/modules/' . $module['path'] . '/class-' . $module['path'] . '-module.php';
+                    if (file_exists($class_path)) {
+                        require_once $class_path;
+                        if (class_exists($module['class'])) {
+                            $module['class']::init();
+                        }
+                    }
+                }
+            }
         }
 
         /**

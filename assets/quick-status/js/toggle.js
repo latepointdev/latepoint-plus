@@ -98,7 +98,6 @@ jQuery(document).ready(function($) {
             OsNotificationHelper.show(message, type);
         } else {
             // Final fallback to browser alert
-            console.log(`${type.toUpperCase()}: ${message}`);
             if (type === 'error') {
                 alert(message);
             }
@@ -113,7 +112,8 @@ jQuery(document).ready(function($) {
         
         // Update button text and data-status
         $button.text(response.data.button_text)
-               .data('status', response.data.new_status);
+               .data('status', response.data.new_status)
+               .attr('data-status', response.data.new_status);
         
         // Update button appearance
         updateButtonAppearance($button);
@@ -173,6 +173,8 @@ jQuery(document).ready(function($) {
      */
     function performToggle($button) {
         const serviceId = $button.data('id');
+        // Ask for the opposite of what is shown now; the server sets exactly that state.
+        const targetStatus = $button.attr('data-status') === 'active' ? 'disabled' : 'active';
         
         if (!serviceId) {
             showNotification('Invalid service ID.', 'error');
@@ -189,6 +191,7 @@ jQuery(document).ready(function($) {
             data: {
                 action: 'lp_toggle_service',
                 service_id: serviceId,
+                target_status: targetStatus,
                 nonce: LPServiceToggle.nonce
             },
             timeout: 10000, // 10 second timeout
@@ -200,7 +203,6 @@ jQuery(document).ready(function($) {
                 }
             },
             error: function(xhr, status, error) {
-                console.error('Toggle service error:', { xhr, status, error });
                 handleNetworkError($button);
             }
         });

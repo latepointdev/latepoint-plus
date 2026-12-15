@@ -12,7 +12,6 @@
 		init: function() {
 			// Any additional initialization can go here
 			// The main button injection is handled in the PHP helper
-			console.log('LatePoint Quick Button addon loaded');
 		}
 		
 	};

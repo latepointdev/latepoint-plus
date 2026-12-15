@@ -4,20 +4,19 @@
 
 ---
 
-## 📦 Modules in v1.1.2
+## 📦 Modules in v1.1.3
 
 ### ✅ Live Modules
 
 #### 📚 Courses
 Create multi-session courses with fixed session dates. Customers enrol once and are booked into all sessions automatically.
+- Capacity and "already enrolled" checks are made under a database lock, so the last place cannot be sold twice
 - Define sessions with dates, times, and durations
 - Native detail view and checkout modal using LatePoint's lightbox system
-- Support for Pay Later, Airwallex, Stripe, and native payment methods
+- Pay Later, or card payment through Airwallex (the payment is verified with Airwallex before anyone is enrolled)
 - Customer cabinet "My Courses" tab with session schedule, location, and downloadable materials
 - Enrolment checkout with coupon & gift card support
 - Automatic booking creation per session
-- Supports merged email notifications (one email for all sessions)
-- Waiting list integration
 - **Requires:** LatePoint Pro Features
 
 #### 🔀 Bulk Services
@@ -38,11 +37,22 @@ Adds contextual "New Item" buttons to LatePoint admin page headers for faster na
 - Covers Services, Agents, Customers, Locations, Categories, Extras, Processes
 - Pro support for Bundles and Custom Fields
 
+#### ⚡ Dynamic Pricing
+Create conditional pricing rules that automatically adjust booking prices based on any number of factors.
+- Fixed amount or percentage-based modifiers (increase or decrease)
+- Conditions: service, service category, agent, location, date (including day of week and date ranges), time of day, number of attendees
+- AND/OR logic for combining conditions (checked top to bottom)
+- Rules can apply to the full amount, the deposit, or both; optionally per attendee
+- A percentage is always a percentage of the service price, and the breakdown line equals what is charged
+- Price breakdown shown on customer-facing booking summary
+- **Requires:** LatePoint Pro Features
+
 #### 🎁 Gift Cards
 Create and manage reusable gift card credits that customers can apply across multiple bookings.
-- Generate unique gift card codes
-- Set credit amounts and expiry dates
-- Customers redeem at checkout
+- Generate unique gift card codes (12 characters, unguessable; wrong guesses are rate-limited)
+- Set credit amounts and expiry dates; optionally restrict a card to one customer
+- Customers redeem at checkout; credit is reserved while they pay and taken atomically when the order is created
+- Full ledger of every deduction, refund and adjustment; credit returns to the card when an order is cancelled or refunded
 
 ---
 
@@ -55,37 +65,6 @@ Accept global payments through Airwallex with competitive processing rates.
 - Drop-in card payment form integrated into the LatePoint checkout
 - Secure payment intent flow
 - Test & live mode support
-
-#### ⚡ Dynamic Pricing *(Beta)*
-Create conditional pricing rules that automatically adjust booking prices based on any number of factors.
-- Fixed amount or percentage-based modifiers (increase or decrease)
-- Conditions: service, agent, location, date, time, day of week, customer
-- AND/OR logic for combining conditions
-- Price breakdown shown on customer-facing booking summary
-- **Requires:** LatePoint Pro Features
-
-#### 📋 Waiting List *(Beta)*
-Allow customers to join a waiting list when a time slot is fully booked.
-- Frontend form integrated into the booking flow
-- Admin management of waiting list entries
-- Manual or automatic notification when a slot opens
-
-#### 🔌 REST API *(Beta)*
-Expose LatePoint data to external applications via a secure REST API.
-- Generate and manage API keys with granular permissions
-- Endpoints for bookings, customers, services, agents, and locations
-- **Requires:** LatePoint Pro Features
-
----
-
-### 🔜 Coming Soon
-
-| Module | Description |
-|---|---|
-| **Language Manager** | Manage translations and multi-language support |
-| **Merged Booking Emails** | Send one consolidated confirmation for multi-session bookings |
-| **Marketing Emails** | Send campaigns and manage customer opt-outs |
-| **Instagram Book Now** | Integrate Instagram Profile Action Button with LatePoint booking |
 
 ---
 
@@ -115,7 +94,7 @@ The **Addons Manager** includes a **3rd Party** tab that surfaces add-ons built 
 | WordPress | 5.0 or higher |
 | PHP | 7.4 or higher |
 | LatePoint | Latest version |
-| LatePoint Pro Features | Required for Courses, Dynamic Pricing, REST API |
+| LatePoint Pro Features | Required for Courses and Dynamic Pricing |
 
 ---
 
@@ -138,8 +117,6 @@ latepoint-plus/
 │   ├── courses/
 │   ├── dynamic-pricing/
 │   ├── gift-cards/
-│   ├── rest-api/
-│   ├── waiting-list/
 │   └── ...
 ├── lib/
 │   ├── class-latepoint-plus.php        # Main plugin class
@@ -152,13 +129,10 @@ latepoint-plus/
 │       ├── courses/
 │       ├── dynamic-pricing/
 │       ├── gift-cards/
-│       ├── instagram-book-now/
-│       ├── merged-emails/
 │       ├── quick-button/
 │       ├── quick-status/
-│       ├── rest-api/
-│       ├── uiupdates/
-│       └── waiting-list/
+│       └── uiupdates/
+├── uninstall.php               # Removes settings on delete (keeps gift card data)
 ├── MARKETPLACE.md              # Guide for 3rd party developers
 ├── README.md
 └── latepoint-plus.php          # Plugin entry point
@@ -167,6 +141,16 @@ latepoint-plus/
 ---
 
 ## Changelog
+
+### 1.1.3
+- **Removed:** REST API, Marketing Emails, Waiting List (LatePoint now covers it), and the unreleased Language Manager, Merged Emails and Instagram Book Now modules. Their database tables, if any, are left in place.
+- **Updated:** Dynamic Pricing is out of beta. Service-level rules now apply to the full amount; percentages are of the service price; the price breakdown shows exactly what is charged and hides deposit-only rules; time-of-day and date conditions fixed (midnight, open-ended ranges); rules are validated on save and the settings screens are admin-only; the condition editor now updates when the target or comparison changes; per-attendee multiplier added to the editor.
+- **Security (Gift Cards):** balance can no longer be overspent by concurrent checkouts (single atomic update plus ledger row); credit is reserved while paying and returned if the order fails; refunds are idempotent and issued automatically when an order is cancelled or refunded; admin edits cannot overwrite balances; 12-character unguessable codes with neutral error messages and attempt throttling; Delete button fixed.
+- **Security (Airwallex):** the payment is verified with Airwallex (status, order, currency and amount) before an order is confirmed; currency comes only from settings; intent creation is rate-limited.
+- **Fixed (Courses):** coupon dates enforced at confirm; gift card credit goes through the shared atomic path; credit restored if no bookings could be created; enrolment is serialised per course; unsupported payment methods are refused instead of silently left unpaid.
+- **Fixed (Updater):** only reacts to its own plugin's installs, caches the GitHub response, installs only `latepoint-plus.zip` from GitHub and verifies its SHA-256 when GitHub publishes one; keeps working when LatePoint is deactivated.
+- **Fixed (Bulk Services, Quick Status, Quick Button, Addons Manager):** handlers no longer stack when the order form reloads; the Add button recovers from errors; Quick Status asks for a target state (idempotent) and uses LatePoint's roles; button labels are escaped; 3rd-party feeds are fetched over HTTPS with certificate checks, cached and sanitised.
+- **Added:** `uninstall.php`; conflict notice is admin-only and network-aware.
 
 ### 1.1.2
 - **Updated:** Promoted Courses module to stable (full frontend customer cabinet tab, redesigned native details & checkout modals, Pay Later and payment processor integration)

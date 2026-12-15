@@ -1,0 +1,56 @@
+/**
+ * Airwallex Frontend Styles
+ */
+
+.lp-airwallex-payment-wrapper {
+    margin: 15px 0;
+}
+
+.lp-airwallex-dropin-container {
+    min-height: 200px;
+    padding: 15px;
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    background: #fafafa;
+}
+
+.lp-airwallex-loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 150px;
+    color: #666;
+}
+
+.lp-airwallex-loading::after {
+    content: '';
+    width: 20px;
+    height: 20px;
+    border: 2px solid #ddd;
+    border-top-color: #667eea;
+    border-radius: 50%;
+    margin-left: 10px;
+    animation: lp-airwallex-spin 0.8s linear infinite;
+}
+
+@keyframes lp-airwallex-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.lp-airwallex-error {
+    padding: 15px;
+    background: #ffe6e6;
+    border: 1px solid #ffcccc;
+    border-radius: 6px;
+    color: #c00;
+    font-size: 14px;
+}
+
+/* Airwallex Element overrides */
+.airwallex-element {
+    padding: 12px;
+    background: #fff;
+    border-radius: 6px;
+}

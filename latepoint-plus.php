@@ -2,8 +2,8 @@
 /**
  * Plugin Name: LatePoint+
  * Plugin URI: https://latepoint.dev
- * Description: Unified addon for LatePoint providing bulk services, quick status toggles, quick action buttons, and more
- * Version: 1.0.0
+ * Description: Unified addon for LatePoint providing dynamic pricing, bulk services, quick status toggles, quick action buttons, gift cards, Airwallex payments, and more
+ * Version: 1.1.3
  * Author: Latepoint Dev
  * Author URI: https://latepoint.dev/
  * Text Domain: latepoint-plus
@@ -19,8 +19,8 @@ if (!defined('ABSPATH')) {
 }
 
 // Define plugin constants
-define('LATEPOINT_PLUS_VERSION', '1.0.0');
-define('LATEPOINT_PLUS_DB_VERSION', '1.0.0');
+define('LATEPOINT_PLUS_VERSION', '1.1.3');
+define('LATEPOINT_PLUS_DB_VERSION', '1.1.3');
 define('LATEPOINT_PLUS_PLUGIN_FILE', __FILE__);
 define('LATEPOINT_PLUS_PLUGIN_PATH', plugin_dir_path(__FILE__));
 define('LATEPOINT_PLUS_PLUGIN_URL', plugin_dir_url(__FILE__));
@@ -31,6 +31,17 @@ define('LATEPOINT_PLUS_PLUGIN_URL', plugin_dir_url(__FILE__));
  */
 function latepoint_plus_init()
 {
+    // The updater runs whether or not LatePoint is active, so the plugin can still be
+    // updated (for example to a build that fixes a compatibility problem) while LatePoint
+    // is switched off.
+    if (!function_exists('is_plugin_active')) {
+        require_once ABSPATH . 'wp-admin/includes/plugin.php';
+    }
+    require_once LATEPOINT_PLUS_PLUGIN_PATH . 'lib/class-github-updater.php';
+    if (class_exists('LatePointPlusGitHubUpdater')) {
+        new LatePointPlusGitHubUpdater(__FILE__);
+    }
+
     // Check if LatePoint is active
     if (!class_exists('LatePoint')) {
         // Add admin notice if LatePoint is not active
@@ -44,12 +55,6 @@ function latepoint_plus_init()
 
     // Initialize the plugin
     $GLOBALS['LATEPOINT_PLUS'] = new LatePointPlus();
-
-    // Initialize GitHub updater for automatic updates
-    require_once LATEPOINT_PLUS_PLUGIN_PATH . 'lib/class-github-updater.php';
-    if (class_exists('LatePointPlusGitHubUpdater')) {
-        new LatePointPlusGitHubUpdater(__FILE__);
-    }
 }
 
 /**
@@ -63,8 +68,8 @@ function latepoint_plus_missing_latepoint_notice()
     }
 
     // Don't show on plugin update screen
-    $screen = get_current_screen();
-    if (isset($screen->parent_file) && 'plugins.php' === $screen->parent_file && 'update' === $screen->id) {
+    $screen = function_exists('get_current_screen') ? get_current_screen() : null;
+    if ($screen && isset($screen->parent_file) && 'plugins.php' === $screen->parent_file && 'update' === $screen->id) {
         return;
     }
 
@@ -104,19 +109,29 @@ function latepoint_plus_missing_latepoint_notice()
  */
 function latepoint_plus_conflicting_addons_notice()
 {
+    // Only people who can deactivate plugins can act on this.
+    if (!current_user_can('activate_plugins')) {
+        return;
+    }
+
     $conflicting_plugins = array();
-    $active_plugins = get_option('active_plugins', array());
+    $active_plugins = (array) get_option('active_plugins', array());
+    // Plugins activated for the whole network are stored separately.
+    if (is_multisite()) {
+        $active_plugins = array_merge($active_plugins, array_keys((array) get_site_option('active_sitewide_plugins', array())));
+    }
 
     // Check for conflicting individual addons
     $conflicts = array(
         'latepoint-bulk-services/latepoint-bulk-services.php' => 'LatePoint Bulk Services',
         'latepoint-quick-status/latepoint-quick-status.php' => 'LatePoint Quick Status',
         'latepoint-quick-button/latepoint-quick-button.php' => 'LatePoint Quick Button',
+        'latepoint-gift-cards/latepoint-gift-cards.php' => 'LatePoint Gift Cards',
     );
 
     foreach ($conflicts as $plugin_path => $plugin_name) {
         if (in_array($plugin_path, $active_plugins, true)) {
-            $conflicting_plugins[] = $plugin_name;
+            $conflicting_plugins[] = esc_html($plugin_name);
         }
     }
 
@@ -152,9 +167,6 @@ function latepoint_plus_activate()
 
     // Trigger LatePoint addon activation hook
     do_action('latepoint_on_addon_activate', 'latepoint-plus', LATEPOINT_PLUS_VERSION);
-
-    // Set activation flag for welcome notice
-    set_transient('latepoint_plus_activated', true, 60);
 }
 
 /**
@@ -165,8 +177,8 @@ function latepoint_plus_deactivate()
     // Trigger LatePoint addon deactivation hook
     do_action('latepoint_on_addon_deactivate', 'latepoint-plus', LATEPOINT_PLUS_VERSION);
 
-    // Clean up if needed
-    delete_transient('latepoint_plus_activated');
+    // Stop the gift card maintenance job (it is scheduled again when the module loads).
+    wp_clear_scheduled_hook('latepoint_plus_gift_cards_maintenance');
 }
 
 // Register activation and deactivation hooks
@@ -177,4 +189,4 @@ register_deactivation_hook(__FILE__, 'latepoint_plus_deactivate');
 add_action('admin_notices', 'latepoint_plus_conflicting_addons_notice');
 
 // Initialize the plugin after all plugins are loaded
-add_action('plugins_loaded', 'latepoint_plus_init', 20);
+add_action('init', 'latepoint_plus_init', 0);

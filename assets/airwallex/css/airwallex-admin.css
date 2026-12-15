@@ -1,0 +1,101 @@
+/**
+ * Airwallex Admin Styles
+ */
+
+.lp-airwallex-settings {
+    margin-top: 15px;
+}
+
+.lp-airwallex-signup-notice {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border-radius: 8px;
+    padding: 20px;
+    margin-bottom: 20px;
+    color: #fff;
+}
+
+.lp-airwallex-signup-notice h4 {
+    margin: 0 0 10px;
+    font-size: 18px;
+    font-weight: 600;
+    color: #fff;
+}
+
+.lp-airwallex-signup-notice p {
+    margin: 0 0 15px;
+    opacity: 0.9;
+    font-size: 14px;
+}
+
+.lp-airwallex-signup-notice .latepoint-btn {
+    background: #fff;
+    color: #667eea;
+    border: none;
+}
+
+.lp-airwallex-signup-notice .latepoint-btn:hover {
+    background: rgba(255, 255, 255, 0.9);
+}
+
+.lp-airwallex-test-connection {
+    margin-top: 10px;
+}
+
+.lp-airwallex-connection-status {
+    display: inline-block;
+    margin-left: 15px;
+    font-size: 13px;
+}
+
+.lp-airwallex-connection-status.success {
+    color: var(--latepoint-color-success, #2ecc71);
+}
+
+.lp-airwallex-connection-status.error {
+    color: var(--latepoint-color-danger, #e74c3c);
+}
+
+.lp-airwallex-connection-status.loading {
+    color: var(--latepoint-text-color-light, #95a5a5);
+}
+
+/* Connection Status Badge */
+.lp-airwallex-status-badge {
+    display: flex;
+    align-items: center;
+    padding: 12px 16px;
+    border-radius: 6px;
+    font-weight: 500;
+    margin-bottom: 20px;
+}
+
+.lp-airwallex-status-badge i {
+    font-size: 20px;
+    margin-right: 10px;
+}
+
+.lp-airwallex-status-badge.success {
+    background-color: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    color: #166534;
+}
+
+.lp-airwallex-status-badge.success i {
+    color: #22c55e;
+}
+
+.lp-airwallex-status-badge.error {
+    background-color: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #991b1b;
+}
+
+.lp-airwallex-status-badge.error i {
+    color: #ef4444;
+}
+
+.lp-airwallex-status-badge .error-message {
+    margin-left: 8px;
+    font-weight: normal;
+    opacity: 0.9;
+}

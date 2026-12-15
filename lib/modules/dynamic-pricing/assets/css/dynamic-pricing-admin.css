@@ -1,0 +1,281 @@
+/**
+ * Dynamic Pricing Admin Styles
+ * Extends LatePoint's os-form-block styles for dynamic pricing rules
+ */
+
+/* ==================== Form Blocks Container ==================== */
+.latepoint-plus-pricing-rules-form {
+    max-width: 100%;
+}
+
+.latepoint-plus-pricing-rules-list {
+    margin-bottom: 20px;
+}
+
+.latepoint-plus-pricing-rules-list .os-form-block {
+    margin-bottom: 10px;
+}
+
+/* ==================== Form Block Header ==================== */
+.os-form-block-header {
+    display: flex;
+    align-items: center;
+    padding: 12px 15px;
+    background: #f7f8fc;
+    border: 1px solid #e1e3ea;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.os-form-block.is-expanded .os-form-block-header {
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+    background: #eef0f7;
+}
+
+.os-form-block.is-disabled .os-form-block-header {
+    opacity: 0.6;
+}
+
+.os-form-block-drag-handle {
+    margin-right: 12px;
+    cursor: grab;
+    color: #adb5bd;
+}
+
+.os-form-block-name {
+    flex: 1;
+    font-weight: 600;
+    font-size: 14px;
+    color: #2d3748;
+}
+
+.os-form-block-type {
+    padding: 4px 10px;
+    background: #e9ecef;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #495057;
+    margin-right: 12px;
+}
+
+.os-form-block-toggle {
+    margin-right: 12px;
+}
+
+.os-form-block-expand-toggle {
+    background: none;
+    border: none;
+    padding: 4px 8px;
+    cursor: pointer;
+    color: #6c757d;
+    transition: transform 0.2s;
+}
+
+.os-form-block.is-expanded .os-form-block-expand-toggle {
+    transform: rotate(180deg);
+}
+
+/* ==================== Form Block Content ==================== */
+.os-form-block-content {
+    display: none;
+    padding: 20px;
+    border: 1px solid #e1e3ea;
+    border-top: none;
+    border-bottom-left-radius: 8px;
+    border-bottom-right-radius: 8px;
+    background: #fff;
+}
+
+.os-form-block.is-expanded .os-form-block-content {
+    display: block;
+}
+
+/* ==================== Sub-section Rows ==================== */
+.os-form-block-content .sub-section-row {
+    display: flex;
+    padding: 15px 0;
+    border-bottom: 1px solid #f0f2f5;
+}
+
+.os-form-block-content .sub-section-row:last-child {
+    border-bottom: none;
+}
+
+.os-form-block-content .sub-section-label {
+    flex: 0 0 160px;
+    padding-right: 20px;
+}
+
+.os-form-block-content .sub-section-label h3 {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: #4a5568;
+}
+
+.os-form-block-content .sub-section-content {
+    flex: 1;
+}
+
+/* ==================== Conditions ==================== */
+.os-form-block-conditions {
+    margin-bottom: 15px;
+}
+
+.os-form-block-condition {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px;
+    background: #f8f9fa;
+    border: 1px solid #e9ecef;
+    border-radius: 6px;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+}
+
+.os-form-block-condition:first-child .os-form-block-condition-gate-w {
+    visibility: hidden;
+}
+
+.os-form-block-condition-remove {
+    background: none;
+    border: none;
+    color: #dc3545;
+    cursor: pointer;
+    padding: 6px;
+    border-radius: 4px;
+    transition: background 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.os-form-block-condition-remove:hover {
+    background: rgba(220, 53, 69, 0.1);
+}
+
+.os-form-block-condition-gate-w {
+    flex: 0 0 70px;
+}
+
+.os-form-block-condition-target-w {
+    flex: 0 0 130px;
+}
+
+.os-form-block-condition-target-prop-w {
+    flex: 0 0 140px;
+}
+
+.os-form-block-condition-comparison-w {
+    flex: 0 0 140px;
+}
+
+.os-form-block-condition-value-w {
+    flex: 1;
+    min-width: 150px;
+}
+
+/* Condition select fields */
+.os-form-block-condition select {
+    width: 100%;
+    height: 36px;
+    font-size: 13px;
+}
+
+.os-form-block-condition input[type="text"],
+.os-form-block-condition input[type="number"] {
+    width: 100%;
+    height: 36px;
+    font-size: 13px;
+}
+
+/* ==================== Date/Time Ranges ==================== */
+.os-date-range,
+.os-time-range {
+    display: flex;
+    gap: 10px;
+}
+
+.os-date-range>div,
+.os-time-range>div {
+    flex: 1;
+}
+
+/* ==================== Form Block Buttons ==================== */
+.os-form-block-buttons {
+    padding-top: 15px;
+    border-top: 1px solid #f0f2f5;
+    margin-top: 10px;
+}
+
+/* ==================== Placeholder ==================== */
+.os-form-blocks-placeholder {
+    text-align: center;
+    padding: 50px 20px;
+    background: #fafbfc;
+    border: 2px dashed #dee2e6;
+    border-radius: 8px;
+    position: relative;
+    z-index: 1;
+}
+
+/* Hide placeholder when there are rules */
+.latepoint-plus-pricing-rules-list .os-form-block~.os-form-blocks-placeholder {
+    display: none !important;
+}
+
+.os-form-blocks-placeholder-icon {
+    font-size: 48px;
+    color: #adb5bd;
+    margin-bottom: 15px;
+}
+
+.os-form-blocks-placeholder-icon i {
+    display: block;
+}
+
+.os-form-blocks-placeholder-text {
+    color: #6c757d;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+/* ==================== Responsive ==================== */
+@media (max-width: 768px) {
+    .os-form-block-content .sub-section-row {
+        flex-direction: column;
+    }
+
+    .os-form-block-content .sub-section-label {
+        flex: none;
+        margin-bottom: 10px;
+        padding-right: 0;
+    }
+
+    .os-form-block-condition {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .os-form-block-condition-gate-w,
+    .os-form-block-condition-target-w,
+    .os-form-block-condition-target-prop-w,
+    .os-form-block-condition-comparison-w,
+    .os-form-block-condition-value-w {
+        flex: none;
+        width: 100%;
+    }
+
+    .os-form-block-condition:first-child .os-form-block-condition-gate-w {
+        display: none;
+    }
+}
+
+/* ==================== Row Utilities ==================== */
+.mt-2 {
+    margin-top: 15px;
+}
