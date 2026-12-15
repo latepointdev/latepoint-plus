@@ -92,6 +92,63 @@ if (!class_exists('OsLatepointPlusDynamicPricingController')):
         }
 
         /**
+         * Work out the price of an imaginary booking (the "price check" box).
+         */
+        public function preview()
+        {
+            if (!$this->can_manage()) {
+                $this->deny();
+                return;
+            }
+            $result = OsPlusDynamicPricingPreviewHelper::preview(array(
+                'service_id' => isset($this->params['service_id']) ? $this->params['service_id'] : 0,
+                'agent_id' => isset($this->params['agent_id']) ? $this->params['agent_id'] : 0,
+                'location_id' => isset($this->params['location_id']) ? $this->params['location_id'] : 0,
+                'date' => isset($this->params['date']) ? sanitize_text_field($this->params['date']) : '',
+                'time' => isset($this->params['time']) ? sanitize_text_field($this->params['time']) : '',
+                'attendees' => isset($this->params['attendees']) ? $this->params['attendees'] : 1,
+            ));
+            if (is_wp_error($result)) {
+                $this->send_json(array('status' => LATEPOINT_STATUS_ERROR, 'message' => $result->get_error_message()));
+                return;
+            }
+
+            $format = function ($amount) {
+                return OsMoneyHelper::format_price($amount, true, false);
+            };
+            $lines = array();
+            foreach ($result['lines'] as $line) {
+                $lines[] = array(
+                    'name' => $line['name'] !== '' ? $line['name'] : __('Rule', 'latepoint-plus'),
+                    'amount' => ($line['amount'] < 0 ? '−' : '+') . $format(abs($line['amount'])),
+                );
+            }
+            $this->send_json(array(
+                'status' => LATEPOINT_STATUS_SUCCESS,
+                'base' => $format($result['base']),
+                'lines' => $lines,
+                'total' => $format($result['total']),
+                'note' => (!$result['has_date'] || !$result['has_time'])
+                    ? __('No date or time was entered, so rules that depend on them were not counted.', 'latepoint-plus')
+                    : '',
+            ));
+        }
+
+        /**
+         * Save the options next to the rules.
+         */
+        public function save_options()
+        {
+            if (!$this->can_manage()) {
+                $this->deny();
+                return;
+            }
+            $on = isset($this->params['show_from_price']) && $this->params['show_from_price'] === 'on' ? 'on' : 'off';
+            OsPlusDynamicPricingHelper::save_setting('show_from_price', $on);
+            $this->send_json(array('status' => LATEPOINT_STATUS_SUCCESS, 'message' => __('Saved', 'latepoint-plus')));
+        }
+
+        /**
          * Create new rule
          */
         public function new_rule()

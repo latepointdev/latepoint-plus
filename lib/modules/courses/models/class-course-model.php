@@ -104,11 +104,11 @@ if (!class_exists('OsCourseModel')):
         public function get_status_class()
         {
             $map = [
-                'draft' => 'status-grey',
-                'published' => 'status-green',
-                'archived' => 'status-red',
+                'draft' => '',
+                'published' => 'os-column-status-active',
+                'archived' => 'os-column-status-disabled',
             ];
-            return isset($map[$this->status]) ? $map[$this->status] : 'status-grey';
+            return isset($map[$this->status]) ? $map[$this->status] : '';
         }
 
         /**

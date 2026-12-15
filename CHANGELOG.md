@@ -5,6 +5,10 @@ All notable changes to LatePoint+ will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0]
+
+See the changelog in README.md for the full list. Highlights: gift card custom amounts, packages, native buy page, refunds for gift card and Airwallex payments; Airwallex on LatePoint's invoice payment form; Email Templates module (event dates, agent templates, calendar event text, Location / Organizer switch); Reschedule Limit module; Courses and gift card screens rebuilt on LatePoint's own markup.
+
 ## [1.0.0] - 2025-11-26
 
 ### Added

@@ -30,7 +30,8 @@ class OsAirwallexPaymentHelper
 
         // Inject Airwallex drop-in UI element into LatePoint V5 booking form payment step
         add_action('latepoint_step_payment__pay_content', array(__CLASS__, 'add_payment_fields'), 10, 1);
-        add_action('latepoint_order_payment__pay_content_after', array(__CLASS__, 'add_payment_fields'), 10, 1);
+        // Paying an invoice (for example a gift card, or a balance due on an order) on LatePoint's own payment form.
+        add_action('latepoint_order_payment__pay_content_after', array(__CLASS__, 'add_transaction_payment_fields'), 10, 1);
 
         // Enable payment times
         add_filter('latepoint_get_enabled_payment_times', array(__CLASS__, 'add_enabled_payment_times'));
@@ -38,6 +39,15 @@ class OsAirwallexPaymentHelper
 
         // Process payments
         add_filter('latepoint_process_payment_for_order_intent', array(__CLASS__, 'process_payment'), 10, 2);
+        // Refunds from LatePoint's "Issue a Refund" button.
+        add_filter('latepoint_transaction_is_refund_available', array(__CLASS__, 'transaction_is_refund_available'), 10, 2);
+        add_filter('latepoint_process_refund', array(__CLASS__, 'process_refund'), 10, 3);
+
+        add_filter('latepoint_process_payment_for_transaction_intent', array(__CLASS__, 'process_payment_for_transaction_intent'), 10, 2);
+
+        // LatePoint's stand-alone payment pages only load the scripts and styles they are told about.
+        add_filter('latepoint_clean_layout_js_files', array(__CLASS__, 'add_clean_layout_scripts'));
+        add_filter('latepoint_clean_layout_css_files', array(__CLASS__, 'add_clean_layout_styles'));
 
         // Add localized vars for frontend
         add_filter('latepoint_localized_vars_front', array(__CLASS__, 'add_localized_vars'));
@@ -97,6 +107,53 @@ class OsAirwallexPaymentHelper
             </div>
         </div>
         <?php
+    }
+
+    /**
+     * The card form on LatePoint's invoice payment form. Unlike the booking form, nothing hides
+     * it: the invoice form only shows this step once Airwallex has been chosen.
+     *
+     * @param OsTransactionIntentModel $transaction_intent
+     */
+    public static function add_transaction_payment_fields($transaction_intent = null)
+    {
+        try {
+            if (!($transaction_intent instanceof OsTransactionIntentModel)
+                || !OsPaymentsHelper::should_processor_handle_payment_for_transaction_intent(self::PROCESSOR_CODE, $transaction_intent)) {
+                return;
+            }
+        } catch (\Throwable $e) {
+            return;
+        }
+        ?>
+        <div class="lp-payment-method-content lp-airwallex-transaction" data-processor="<?php echo esc_attr(self::PROCESSOR_CODE); ?>">
+            <div class="lp-airwallex-payment-wrapper" id="lp-airwallex-wrapper">
+                <div class="lp-airwallex-dropin-container" id="lp-airwallex-dropin">
+                    <div class="lp-airwallex-loading"><?php esc_html_e('Loading payment form&hellip;', 'latepoint-plus'); ?></div>
+                </div>
+            </div>
+        </div>
+        <?php
+    }
+
+    /**
+     * Load the Airwallex script and styles on LatePoint's stand-alone pages (invoice, payment).
+     */
+    public static function add_clean_layout_scripts($handles)
+    {
+        if (OsSettingsHelper::is_on('enable_payment_processor_' . self::PROCESSOR_CODE) && OsPlusAirwallexModule::has_credentials()) {
+            $handles[] = 'airwallex-elements';
+            $handles[] = 'latepoint-plus-airwallex-front';
+        }
+        return $handles;
+    }
+
+    public static function add_clean_layout_styles($handles)
+    {
+        if (OsSettingsHelper::is_on('enable_payment_processor_' . self::PROCESSOR_CODE) && OsPlusAirwallexModule::has_credentials()) {
+            $handles[] = 'latepoint-plus-airwallex-front';
+        }
+        return $handles;
     }
 
     /**
@@ -237,6 +294,92 @@ class OsAirwallexPaymentHelper
     }
 
     /**
+     * Process a payment made on the invoice payment form.
+     *
+     * The payment intent ID comes from the browser, so it is checked with Airwallex exactly as
+     * for bookings: it must have succeeded, belong to THIS transaction intent, be in the shop's
+     * currency and be for the amount due on the invoice.
+     */
+    public static function process_payment_for_transaction_intent($result, $transaction_intent)
+    {
+        if (is_array($result) && isset($result['status']) && $result['status'] === LATEPOINT_STATUS_ERROR) {
+            return $result;
+        }
+        if (!OsPaymentsHelper::should_processor_handle_payment_for_transaction_intent(self::PROCESSOR_CODE, $transaction_intent)) {
+            return $result;
+        }
+
+        $payment_intent_id = (string) $transaction_intent->get_payment_data_value('token');
+        $problem = self::check_payment_intent($payment_intent_id, 'transaction_intent_key', (string) $transaction_intent->intent_key, (float) $transaction_intent->charge_amount);
+        if ($problem !== '') {
+            $transaction_intent->add_error('payment_error', $problem);
+            return array('status' => LATEPOINT_STATUS_ERROR, 'message' => $problem);
+        }
+
+        return array(
+            'status' => LATEPOINT_STATUS_SUCCESS,
+            'charge_id' => $payment_intent_id,
+            'processor' => self::PROCESSOR_CODE,
+            'kind' => LATEPOINT_TRANSACTION_KIND_CAPTURE,
+        );
+    }
+
+    /**
+     * Ask Airwallex about a payment intent and check it is the one we expect.
+     *
+     * @param string $payment_intent_id Payment intent ID sent by the browser.
+     * @param string $metadata_key      Metadata field that holds our reference.
+     * @param string $expected_key      The reference it must carry.
+     * @param float  $expected_amount   The amount that had to be paid.
+     * @return string Empty when the payment is good, otherwise a message that can be shown.
+     */
+    public static function check_payment_intent($payment_intent_id, $metadata_key, $expected_key, $expected_amount)
+    {
+        $mismatch = __('This payment does not match the order.', 'latepoint-plus');
+
+        if (!preg_match('/^[A-Za-z0-9_\-]{6,100}$/', (string) $payment_intent_id)) {
+            return __('Payment intent ID not found.', 'latepoint-plus');
+        }
+
+        $payment_intent = OsAirwallexApiHelper::get_payment_intent($payment_intent_id);
+        if (!$payment_intent) {
+            return __('Could not verify payment status.', 'latepoint-plus');
+        }
+
+        $status = isset($payment_intent['status']) ? $payment_intent['status'] : '';
+        if ($status !== 'SUCCEEDED') {
+            if (in_array($status, array('REQUIRES_PAYMENT_METHOD', 'REQUIRES_CUSTOMER_ACTION', 'REQUIRES_CAPTURE'), true)) {
+                return __('Payment requires additional action.', 'latepoint-plus');
+            }
+            /* translators: %s: payment status */
+            return sprintf(__('Payment failed. Status: %s', 'latepoint-plus'), $status);
+        }
+
+        $found_key = isset($payment_intent['metadata'][$metadata_key]) ? (string) $payment_intent['metadata'][$metadata_key] : '';
+        if ($found_key === '' || $expected_key === '' || !hash_equals($expected_key, $found_key)) {
+            error_log('Airwallex: payment intent ' . $payment_intent_id . ' does not carry the expected ' . $metadata_key);
+            return $mismatch;
+        }
+
+        $expected_currency = self::store_currency();
+        $paid_currency = isset($payment_intent['currency']) ? strtoupper((string) $payment_intent['currency']) : '';
+        if ($paid_currency !== $expected_currency) {
+            error_log('Airwallex: currency mismatch on ' . $payment_intent_id . ' (paid ' . $paid_currency . ', expected ' . $expected_currency . ')');
+            return $mismatch;
+        }
+
+        $decimals = OsAirwallexApiHelper::currency_decimals($expected_currency);
+        $expected = round((float) $expected_amount, $decimals);
+        $paid = round((float) (isset($payment_intent['captured_amount']) && (float) $payment_intent['captured_amount'] > 0 ? $payment_intent['captured_amount'] : (isset($payment_intent['amount']) ? $payment_intent['amount'] : 0)), $decimals);
+        if (abs($paid - $expected) > 0.5 * pow(10, -$decimals)) {
+            error_log('Airwallex: amount mismatch on ' . $payment_intent_id . ' (paid ' . $paid . ', expected ' . $expected . ')');
+            return __('The amount paid does not match the order total.', 'latepoint-plus');
+        }
+
+        return '';
+    }
+
+    /**
      * The shop's currency as an upper-case ISO code. Always read from settings; never
      * from the request.
      */
@@ -259,6 +402,12 @@ class OsAirwallexPaymentHelper
             wp_send_json_error(array('message' => __('Too many payment attempts. Please wait a few minutes and try again.', 'latepoint-plus')));
         }
         set_transient($throttle_key, $created + 1, 10 * MINUTE_IN_SECONDS);
+
+        // A card payment for an invoice (gift card sale, balance due) on LatePoint's payment form.
+        if (!empty($_POST['lp_invoice_key'])) {
+            self::create_invoice_intent();
+            return;
+        }
 
         // A card payment started from a course checkout: the amount comes from the course
         // (calculated on the server), not from a booking cart.
@@ -301,6 +450,45 @@ class OsAirwallexPaymentHelper
 
         $payment_intent = OsAirwallexApiHelper::create_payment_intent($amount, $currency, $metadata);
 
+        if (!$payment_intent) {
+            wp_send_json_error(array('message' => __('Failed to create payment intent.', 'latepoint-plus')));
+        }
+
+        wp_send_json_success(array(
+            'payment_intent_id' => $payment_intent['id'],
+            'client_secret' => $payment_intent['client_secret'],
+        ));
+    }
+
+    /**
+     * Create a payment intent for an invoice. The amount is the amount due on the invoice, worked
+     * out on the server; the browser only says which invoice (by its secret access key).
+     */
+    private static function create_invoice_intent()
+    {
+        try {
+            $invoice = OsInvoicesHelper::get_invoice_by_key(sanitize_text_field(wp_unslash($_POST['lp_invoice_key'])));
+            if (!($invoice instanceof OsInvoiceModel) || $invoice->is_new_record()) {
+                wp_send_json_error(array('message' => __('Invoice not found.', 'latepoint-plus')));
+            }
+            $transaction_intent = OsTransactionIntentHelper::create_or_update_transaction_intent($invoice, array(
+                'payment_portion' => $invoice->payment_portion,
+                'payment_method' => LATEPOINT_PAYMENT_METHOD_CARD,
+                'payment_processor' => self::PROCESSOR_CODE,
+            ));
+        } catch (\Throwable $e) {
+            wp_send_json_error(array('message' => $e->getMessage() ? $e->getMessage() : __('Failed to create payment intent.', 'latepoint-plus')));
+        }
+
+        $currency = self::store_currency();
+        $amount = round((float) $transaction_intent->charge_amount, OsAirwallexApiHelper::currency_decimals($currency));
+        if ($amount <= 0) {
+            wp_send_json_error(array('message' => __('Invalid amount.', 'latepoint-plus')));
+        }
+
+        $payment_intent = OsAirwallexApiHelper::create_payment_intent($amount, $currency, array(
+            'transaction_intent_key' => (string) $transaction_intent->intent_key,
+        ));
         if (!$payment_intent) {
             wp_send_json_error(array('message' => __('Failed to create payment intent.', 'latepoint-plus')));
         }
@@ -410,5 +598,57 @@ class OsAirwallexPaymentHelper
         } else {
             wp_send_json_error(array('message' => $result['message']));
         }
+    }
+
+    /**
+     * Show LatePoint's refund button for payments made through Airwallex.
+     */
+    public static function transaction_is_refund_available($result, $transaction)
+    {
+        if (is_object($transaction) && isset($transaction->processor) && $transaction->processor === self::PROCESSOR_CODE) {
+            return OsPaymentsHelper::is_payment_processor_enabled(self::PROCESSOR_CODE) ? true : $result;
+        }
+        return $result;
+    }
+
+    /**
+     * Refund an Airwallex payment and record it the way LatePoint does for its own processors.
+     *
+     * @param bool|OsTransactionRefundModel $transaction_refund Result so far.
+     * @param OsTransactionModel            $transaction        Payment being refunded.
+     * @param float                         $amount             Amount to refund.
+     * @return bool|OsTransactionRefundModel
+     * @throws Exception When Airwallex refuses the refund.
+     */
+    public static function process_refund($transaction_refund, $transaction, $amount = null)
+    {
+        if (!is_object($transaction) || $transaction->processor !== self::PROCESSOR_CODE) {
+            return $transaction_refund;
+        }
+        if (!$transaction->can_refund()) {
+            throw new Exception(esc_html__('Invalid Transaction', 'latepoint-plus'));
+        }
+
+        $left = round((float) $transaction->amount - (float) $transaction->get_total_refunded_amount(), 4);
+        $amount = ($amount === null || (float) $amount <= 0) ? $left : round((float) $amount, 4);
+        if ($amount <= 0 || $amount > $left) {
+            throw new Exception(esc_html__('Invalid Refund Amount', 'latepoint-plus'));
+        }
+
+        $refund = OsAirwallexApiHelper::create_refund((string) $transaction->token, $amount, self::store_currency());
+        if (!$refund) {
+            throw new Exception(esc_html__('Airwallex could not refund this payment. Check the payment in your Airwallex account.', 'latepoint-plus'));
+        }
+
+        $transaction_refund = new OsTransactionRefundModel();
+        $transaction_refund->transaction_id = $transaction->id;
+        $transaction_refund->amount = OsMoneyHelper::pad_to_db_format($amount);
+        $transaction_refund->token = (string) $refund['id'];
+        if (!$transaction_refund->save()) {
+            throw new Exception(implode(', ', $transaction_refund->get_error_messages()));
+        }
+        do_action('latepoint_transaction_refund_created', $transaction_refund);
+
+        return $transaction_refund;
     }
 }

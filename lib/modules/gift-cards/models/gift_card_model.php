@@ -23,6 +23,9 @@ class OsGiftCardModel extends OsModel {
 		$customer_id,
 		$expires_at,
 		$notes,
+		$kind,
+		$service_ids,
+		$reminded_at,
 		$created_at,
 		$updated_at;
 
@@ -99,6 +102,28 @@ class OsGiftCardModel extends OsModel {
 	}
 
 	/**
+	 * Is this a customer's store credit account (as opposed to a gift card)?
+	 *
+	 * @return bool
+	 */
+	/**
+	 * Services this card is limited to (a "package"); empty means any service.
+	 *
+	 * @return int[]
+	 */
+	public function get_service_ids() {
+		return OsGiftCardsHelper::parse_service_ids( $this->service_ids );
+	}
+
+	public function is_restricted() {
+		return (bool) $this->get_service_ids();
+	}
+
+	public function is_credit() {
+		return 'credit' === $this->kind;
+	}
+
+	/**
 	 * Check if gift card is valid for use.
 	 *
 	 * @return bool
@@ -109,8 +134,8 @@ class OsGiftCardModel extends OsModel {
 			return false;
 		}
 
-		// Check expiration.
-		if ( self::is_past_date( $this->expires_at ) ) {
+		// Store credit never expires.
+		if ( ! $this->is_credit() && self::is_past_date( $this->expires_at ) ) {
 			return false;
 		}
 
@@ -216,7 +241,8 @@ class OsGiftCardModel extends OsModel {
 
 			$after                 = round( $before - $take, 4 );
 			$this->current_balance = $after;
-			if ( $after <= 0 ) {
+			// A store credit account stays open when it reaches zero; only gift cards are used up.
+			if ( $after <= 0 && ! $this->is_credit() ) {
 				$this->status = LATEPOINT_GIFT_CARD_STATUS_DEPLETED;
 				$wpdb->update( $table, array( 'status' => $this->status ), array( 'id' => $this->id ) );
 			}
@@ -367,6 +393,7 @@ class OsGiftCardModel extends OsModel {
 			'customer_id',
 			'expires_at',
 			'notes',
+			'service_ids',
 		);
 		return $allowed;
 	}
@@ -387,6 +414,9 @@ class OsGiftCardModel extends OsModel {
 			'customer_id',
 			'expires_at',
 			'notes',
+			'kind',
+			'service_ids',
+			'reminded_at',
 			'created_at',
 			'updated_at',
 		);
@@ -421,6 +451,17 @@ class OsGiftCardModel extends OsModel {
 			$this->customer_id = null;
 		}
 
+		if ( empty( $this->kind ) ) {
+			$this->kind = 'gift';
+		}
+		if ( 'credit' === $this->kind ) {
+			$this->expires_at = null;
+			$this->status     = LATEPOINT_GIFT_CARD_STATUS_ACTIVE === $this->status || empty( $this->status ) || LATEPOINT_GIFT_CARD_STATUS_DEPLETED === $this->status ? LATEPOINT_GIFT_CARD_STATUS_ACTIVE : $this->status;
+		}
+		if ( empty( $this->reminded_at ) ) {
+			$this->reminded_at = null;
+		}
+
 		// Set default status.
 		if ( empty( $this->status ) ) {
 			$this->status = LATEPOINT_GIFT_CARD_STATUS_ACTIVE;
@@ -431,15 +472,17 @@ class OsGiftCardModel extends OsModel {
 	 * After create hook.
 	 */
 	protected function after_create() {
-		// Log initial load transaction.
-		$transaction                   = new OsGiftCardTransactionModel();
-		$transaction->gift_card_id     = $this->id;
-		$transaction->amount           = $this->initial_balance;
-		$transaction->balance_before   = 0;
-		$transaction->balance_after    = $this->current_balance;
-		$transaction->transaction_type = LATEPOINT_GIFT_CARD_TRANSACTION_INITIAL_LOAD;
-		$transaction->notes            = __( 'Initial gift card load', 'latepoint-plus' );
-		$transaction->save();
+		// Log initial load transaction (an empty store credit account has nothing to log yet).
+		if ( floatval( $this->initial_balance ) > 0 ) {
+			$transaction                   = new OsGiftCardTransactionModel();
+			$transaction->gift_card_id     = $this->id;
+			$transaction->amount           = $this->initial_balance;
+			$transaction->balance_before   = 0;
+			$transaction->balance_after    = $this->current_balance;
+			$transaction->transaction_type = LATEPOINT_GIFT_CARD_TRANSACTION_INITIAL_LOAD;
+			$transaction->notes            = __( 'Initial gift card load', 'latepoint-plus' );
+			$transaction->save();
+		}
 
 		do_action( 'latepoint_gift_card_created', $this );
 	}
@@ -472,6 +515,12 @@ if ( ! defined( 'LATEPOINT_GIFT_CARD_TRANSACTION_CHARGE' ) ) {
 }
 if ( ! defined( 'LATEPOINT_GIFT_CARD_TRANSACTION_REFUND' ) ) {
 	define( 'LATEPOINT_GIFT_CARD_TRANSACTION_REFUND', 'refund' );
+}
+if ( ! defined( 'LATEPOINT_GIFT_CARD_TRANSACTION_LOYALTY' ) ) {
+	define( 'LATEPOINT_GIFT_CARD_TRANSACTION_LOYALTY', 'loyalty' );
+}
+if ( ! defined( 'LATEPOINT_GIFT_CARD_TRANSACTION_LOYALTY_REVERSAL' ) ) {
+	define( 'LATEPOINT_GIFT_CARD_TRANSACTION_LOYALTY_REVERSAL', 'loyalty_reversal' );
 }
 if ( ! defined( 'LATEPOINT_GIFT_CARD_TRANSACTION_ADJUSTMENT' ) ) {
 	define( 'LATEPOINT_GIFT_CARD_TRANSACTION_ADJUSTMENT', 'adjustment' );

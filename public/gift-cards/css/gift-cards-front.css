@@ -1,13 +1,19 @@
-/* Gift card field in the booking form. */
+/* Gift card field in the booking form. Inputs and buttons are LatePoint's own; this only lays them out. */
 .lpgc-checkout{margin:16px 0 4px;text-align:left}
-.lpgc-checkout .lpgc-label{display:block;margin:0 0 6px;font-size:14px;font-weight:600}
-.lpgc-checkout .lpgc-row{display:flex;gap:8px;align-items:stretch}
-.lpgc-checkout input.lpgc-code{flex:1 1 auto;min-width:0;width:100%;height:42px;margin:0;padding:0 12px;border:1px solid #cfd5df;border-radius:6px;font-size:16px;text-transform:uppercase;background:#fff;color:#1f2733;box-shadow:none}
+.lpgc-checkout .lpgc-label{margin:0 0 6px;font-size:14px;font-weight:600;color:var(--latepoint-body-color)}
+.lpgc-checkout .lpgc-row{display:flex;gap:8px;align-items:flex-start}
+.lpgc-checkout .lpgc-row .os-form-group{flex:1 1 auto;min-width:0;margin:0}
+.lpgc-checkout .lpgc-row .latepoint-btn{flex:0 0 auto;margin:0;height:46px}
+.lpgc-checkout input.lpgc-code{text-transform:uppercase}
 .lpgc-checkout input.lpgc-code::placeholder{text-transform:none}
-.lpgc-checkout button{flex:0 0 auto;height:42px;margin:0;padding:0 18px;border:1px solid #cfd5df;border-radius:6px;background:#fff;color:#1f2733;font-size:14px;font-weight:600;line-height:1;cursor:pointer;text-transform:none;letter-spacing:0}
-.lpgc-checkout button:hover{border-color:#1f2733}
-.lpgc-checkout button[disabled]{opacity:.6;cursor:wait}
-.lpgc-checkout .lpgc-applied{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:10px 12px;border:1px solid #bfe5c8;border-radius:6px;background:#effaf1;color:#146c2e;font-size:14px;font-weight:600;overflow-wrap:anywhere}
-.lpgc-checkout .lpgc-applied button{height:32px;padding:0 12px}
-.lpgc-checkout .lpgc-message{margin-top:6px;font-size:13px;color:#a3161c}
+.lpgc-checkout .latepoint-btn[disabled]{opacity:.6;cursor:wait}
+.lpgc-checkout .lpgc-applied{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:10px 12px;border:1px solid #1ec07f;border-radius:var(--latepoint-border-radius, 8px);background:#c3ffd1;color:#04724e;font-size:14px;font-weight:600;overflow-wrap:anywhere}
+.lpgc-checkout .lpgc-applied .latepoint-btn{margin:0}
+.lpgc-checkout .lpgc-message{margin-top:6px;font-size:13px;color:#bf0808}
 .lpgc-checkout .lpgc-message:empty{display:none}
+
+.tab-content-customer-gift-cards .lpgc-tile-balance{display:flex;align-items:baseline;gap:8px;margin-top:10px;}
+.tab-content-customer-gift-cards .lpgc-tile-balance-label,.tab-content-customer-gift-cards .lpgc-tile-balance-of{color:#7c85a3;font-size:13px;}
+.tab-content-customer-gift-cards .lpgc-tile-balance-amount{color:var(--latepoint-headings-color, #14161d);font-size:20px;font-weight:600;}
+.lpgc-checkout .lpgc-credit-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin:0 0 12px;padding:10px 12px;border:1px solid var(--latepoint-brand-primary, #1d7bff);border-radius:var(--latepoint-border-radius, 8px);font-size:14px;font-weight:600;color:var(--latepoint-body-color)}
+.lpgc-checkout .lpgc-credit-row .latepoint-btn{margin:0}

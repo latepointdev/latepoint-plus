@@ -37,7 +37,7 @@
 /* Use LatePoint's native connection selector styling */
 .bulk-services-selector .connection {
     background: #fff;
-    border: 1px solid #e1e5e9;
+    border: 1px solid #dcdad7;
     border-radius: 6px;
     margin-bottom: 8px;
     cursor: pointer;
@@ -45,12 +45,12 @@
 }
 
 .bulk-services-selector .connection:hover {
-    border-color: #3498db;
+    border-color: var(--latepoint-admin-brand-primary, #1d7bff);
 }
 
 .bulk-services-selector .connection.active {
-    border-color: #3498db;
-    background-color: #e8f4fd;
+    border-color: var(--latepoint-admin-brand-primary, #1d7bff);
+    background-color: var(--latepoint-admin-brand-primary-alpha-10, rgba(29,123,255,0.1));
 }
 
 .bulk-services-selector .connection-i {
@@ -61,16 +61,16 @@
     margin: 0 0 4px 0;
     font-size: 14px;
     font-weight: 500;
-    color: #2c3e50;
+    color: #1f222b;
 }
 
 .bulk-services-selector .connection-details {
     font-size: 12px;
-    color: #7f8c8d;
+    color: #788291;
 }
 
 .bulk-services-selector .service-category {
-    color: #6c757d;
+    color: #788291;
     font-style: italic;
 }
 

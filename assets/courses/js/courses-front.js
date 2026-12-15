@@ -55,11 +55,11 @@ jQuery(function ($) {
                 if (response.success && response.data.html) {
                     setLightboxContent(response.data.html);
                 } else {
-                    setLightboxContent('<div style="padding:30px;"><p>' + (response.data?.message || lp_courses.i18n.error) + '</p></div>');
+                    setLightboxContent($('<div class="lp-lightbox-message"></div>').append($('<p></p>').text(response.data?.message || lp_courses.i18n.error)));
                 }
             },
             error: function () {
-                setLightboxContent('<div style="padding:30px;"><p>' + lp_courses.i18n.error + '</p></div>');
+                setLightboxContent($('<div class="lp-lightbox-message"></div>').append($('<p></p>').text(lp_courses.i18n.error)));
             }
         });
     });
@@ -333,7 +333,7 @@ jQuery(function ($) {
 
                     // Disable enrol buttons for this course
                     $('.lp-course-card[data-course-id="' + courseId + '"] .lp-course-enrol-btn')
-                        .text('✓ Enrolled').prop('disabled', true).css('opacity', '0.6');
+                        .text('✓ ' + lp_courses.i18n.enrolled).prop('disabled', true).addClass('is-done');
                 } else {
                     var msg = response.data?.message || lp_courses.i18n.error;
                     showToast(msg, 'error');

@@ -2,81 +2,55 @@
  * Courses Admin Styles
  */
 
-/* ===== Stats Cards ===== */
+/* ===== Status filter cards (links) ===== */
 .lp-courses-stats {
     display: flex;
     gap: 12px;
     flex-wrap: wrap;
+    margin-bottom: 20px;
 }
 
 .lp-stat-card {
-    background: #f9fafb;
-    border: 1px solid #e2e7ee;
-    border-radius: 8px;
+    background: #fff;
+    border: 1px solid rgba(211, 213, 218, .67);
+    border-radius: 10px;
     padding: 12px 20px;
     text-align: center;
-    cursor: pointer;
-    transition: all 0.2s;
+    text-decoration: none;
     min-width: 80px;
+    transition: border-color .2s, background-color .2s;
 }
 
 .lp-stat-card:hover,
 .lp-stat-card.active {
-    border-color: var(--latepoint-color-primary, #635dff);
-    background: var(--latepoint-color-primary-faded, #f6f5ff);
+    border-color: var(--latepoint-admin-brand-primary, #1d7bff);
+    background: var(--latepoint-admin-brand-primary-alpha-10, rgba(29, 123, 255, .1));
 }
 
 .lp-stat-count {
     display: block;
     font-size: 22px;
     font-weight: 700;
-    color: var(--latepoint-text-color-dark, #1f2735);
+    color: #1f222b;
 }
 
 .lp-stat-label {
     display: block;
     font-size: 11px;
     text-transform: uppercase;
-    color: var(--latepoint-text-color-light, #8f9ba9);
+    color: #788291;
     margin-top: 2px;
     font-weight: 600;
 }
 
-/* ===== Status badges ===== */
-.lp-course-status {
-    display: inline-block;
-    font-size: 11px;
-    font-weight: 700;
-    padding: 3px 10px;
-    border-radius: 20px;
-    text-transform: capitalize;
-}
-
-.lp-course-status.published {
-    background: var(--latepoint-color-success-faded, #e8f5e9);
-    color: var(--latepoint-color-success, #2e7d32);
-}
-
-.lp-course-status.draft {
-    background: var(--latepoint-color-grey-faded, #eceff1);
-    color: var(--latepoint-color-grey, #607d8b);
-}
-
-.lp-course-status.cancelled {
-    background: var(--latepoint-color-danger-faded, #ffebee);
-    color: var(--latepoint-color-danger, #c62828);
-}
-
-/* ===== Course Title Link ===== */
-.lp-course-title-link {
-    color: var(--latepoint-text-color-dark, #1f2735);
-    text-decoration: none;
-    transition: color 0.15s;
-}
-
-.lp-course-title-link:hover {
-    color: var(--latepoint-color-primary, #635dff);
-}
+/* ===== Row actions and paging (table, status and empty state are LatePoint's own) ===== */
+.lp-row-actions { text-align: right; white-space: nowrap; }
+.lp-row-actions a { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 8px; color: #41444b; text-decoration: none; }
+.lp-row-actions a:hover { background: #f2f3f3; color: #1f222b; }
+.lp-row-actions a.lp-danger:hover { color: #d83838; }
+.lp-page-links { display: flex; flex-wrap: wrap; gap: 4px; }
+.lp-page-links a { min-width: 30px; padding: 4px 8px; border-radius: 8px; text-align: center; text-decoration: none; }
+.lp-page-links a.is-current { background: var(--latepoint-admin-brand-primary, #1d7bff); color: #fff; }
 
 /* ===== Course Builder ===== */
 .lp-course-builder-w {
@@ -87,15 +61,15 @@
 .lp-quick-fill-w,
 .lp-manual-add-w {
     background: #fff;
-    border: 1px solid var(--latepoint-border-color, #e2e7ee);
-    border-radius: var(--latepoint-border-radius-lg, 8px);
+    border: 1px solid #dcdad7;
+    border-radius: 8px;
     padding: 15px;
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
 }
 
 .lp-help-text {
     font-size: 13px;
-    color: var(--latepoint-text-color-light, #8f9ba9);
+    color: #788291;
     margin: 0 0 12px;
     line-height: 1.4;
 }
@@ -122,36 +96,36 @@
     font-size: 12px;
     font-weight: 600;
     background: #fff;
-    border: 1px solid var(--latepoint-border-color, #ddd);
+    border: 1px solid var(--latepoint-border-color, #dcdad7);
     border-radius: 20px;
-    color: var(--latepoint-text-color, #555);
+    color: #41444b;
     transition: all 0.2s;
     user-select: none;
 }
 
 .lp-weekday-chip input:checked+span {
-    background: var(--latepoint-color-primary, #635dff);
-    border-color: var(--latepoint-color-primary, #635dff);
+    background: var(--latepoint-admin-brand-primary, #1d7bff);
+    border-color: var(--latepoint-admin-brand-primary, #1d7bff);
     color: #fff;
 }
 
 .lp-weekday-chip:hover span {
-    border-color: var(--latepoint-color-primary, #635dff);
+    border-color: var(--latepoint-admin-brand-primary, #1d7bff);
 }
 
 /* Session Rows */
 .lp-sessions-list-w {
-    border: 1px solid var(--latepoint-border-color, #e2e7ee);
-    border-radius: var(--latepoint-border-radius-lg, 8px);
+    border: 1px solid #dcdad7;
+    border-radius: 8px;
     overflow: hidden;
     background: #fff;
 }
 
 .lp-sessions-list-w>.os-section-header {
-    background: var(--latepoint-bg-color-light, #f9fafb);
+    background: var(--latepoint-bg-color-light, #f5f6fa);
     padding: 12px 15px;
     margin: 0;
-    border-bottom: 1px solid var(--latepoint-border-color, #e2e7ee);
+    border-bottom: 1px solid #dcdad7;
 }
 
 .lp-sessions-list-w>.os-section-header h4 {
@@ -170,7 +144,7 @@
     align-items: center;
     justify-content: space-between;
     padding: 12px 15px;
-    border-bottom: 1px solid var(--latepoint-border-color-light, #f0f0f0);
+    border-bottom: 1px solid #f2f3f3;
     transition: background 0.15s;
 }
 
@@ -179,7 +153,7 @@
 }
 
 .lp-session-row:hover {
-    background: var(--latepoint-color-primary-faded, #f5f8ff);
+    background: var(--latepoint-admin-brand-primary-alpha-10, rgba(29,123,255,0.1));
 }
 
 .lp-session-info {
@@ -192,16 +166,16 @@
 
 .lp-session-day {
     font-weight: 700;
-    color: var(--latepoint-text-color-dark, #2c3e50);
+    color: #1f222b;
     min-width: 85px;
 }
 
 .lp-session-date {
-    color: var(--latepoint-text-color, #555);
+    color: #41444b;
 }
 
 .lp-session-time {
-    color: var(--latepoint-color-primary, #635dff);
+    color: var(--latepoint-admin-brand-primary, #1d7bff);
     font-weight: 600;
     display: flex;
     align-items: center;
@@ -209,21 +183,21 @@
 }
 
 .lp-session-duration {
-    color: var(--latepoint-text-color-light, #999);
+    color: #788291;
     font-size: 11px;
 }
 
 .lp-remove-session-btn {
     background: none;
     border: none;
-    color: #ccc;
+    color: #d2d4d7;
     cursor: pointer;
     padding: 4px;
     transition: color 0.15s;
 }
 
 .lp-remove-session-btn:hover {
-    color: #e74c3c;
+    color: #d83838;
 }
 
 /* ===== Responsive ===== */
@@ -243,3 +217,27 @@
         font-size: 11px;
     }
 }
+/* ---- Edit form (admin), built from LatePoint's admin tokens ---- */
+.lp-hint{margin:0;padding:8px 0;color:#788291;font-size:12px;}
+.lp-hint-block{padding:0;margin:0 0 12px;}
+.lp-section-gap{margin-top:25px;}
+.lp-panel{background:#f5f6fa;border-radius:12px;padding:15px;margin-bottom:15px;}
+.lp-panel-title{margin:0 0 10px;font-size:14px;}
+.lp-panel-title-flat{margin:0;}
+.lp-sessions-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+.lp-empty-note{color:#788291;text-align:center;padding:20px;}
+.lp-row-item{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#fff;border:1px solid #dcdad7;border-radius:12px;margin-bottom:6px;}
+.lp-row-item.is-inactive{background:#f5f6fa;opacity:.6;}
+.lp-row-item-name{flex:1;font-size:13px;}
+.lp-remove-material-btn{color:#d83838;font-size:16px;}
+.lp-count-chip{background:#f2f3f3;padding:2px 10px;border-radius:12px;font-size:12px;margin-left:8px;}
+#lp-attendees-list{margin-bottom:15px;}
+.lp-attendee-row{gap:10px;padding:10px 14px;}
+.lp-attendee-main{flex:1;}
+.lp-attendee-name{font-weight:600;font-size:13px;}
+.lp-attendee-meta{font-size:11px;color:#788291;}
+.lp-status-chip{padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600;}
+.lp-status-chip-success{background:color-mix(in srgb,#2ebd6f 12%,#fff);color:#1ea55b;}
+.lp-status-chip-danger{background:color-mix(in srgb,#d83838 10%,#fff);color:#d83838;}
+.lp-unenroll-btn{color:#d83838;border-color:#d83838;font-size:11px;padding:4px 10px;}
+.lp-form-footer{padding:15px 20px;border-top:1px solid #dcdad7;}

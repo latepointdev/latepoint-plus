@@ -20,8 +20,8 @@ if (!class_exists('LatePointPlus')):
         /**
          * Plugin version
          */
-        public $version = '1.1.4';
-        public $db_version = '1.1.4';
+        public $version = '1.2.0';
+        public $db_version = '1.2.0';
         public $addon_name = 'latepoint-plus';
 
         /**
@@ -165,7 +165,7 @@ if (!class_exists('LatePointPlus')):
                     'description' => __('Gift cards customers can spend across several bookings, and sell online with a shop page, payment, email delivery and a printable digital card.', 'latepoint-plus'),
                     'icon' => 'latepoint-icon latepoint-icon-tag',
                     'image_url' => LATEPOINT_PLUS_PLUGIN_URL . 'assets/images/modules/gift-cards.png',
-                    'version' => '1.1.4'
+                    'version' => '1.2.0'
                 ),
                 'airwallex' => array(
                     'name' => __('Airwallex Payments', 'latepoint-plus'),
@@ -176,6 +176,25 @@ if (!class_exists('LatePointPlus')):
                     'image_url' => LATEPOINT_PLUS_PLUGIN_URL . 'assets/images/modules/airwallex.png',
                     'version' => '1.1.2',
                     'beta' => true
+                ),
+                'email-templates' => array(
+                    'name' => __('Email Templates', 'latepoint-plus'),
+                    'path' => 'email-templates',
+                    'class' => 'OsPlusEmailTemplatesModule',
+                    'description' => __('Email variables for every date of an event, more agent variables, agent and organizer templates, per-date event reminders, an agent daily digest, and a Location / Organizer switch on the event form.', 'latepoint-plus'),
+                    'icon' => 'latepoint-icon latepoint-icon-mail',
+                    'version' => '1.2.0',
+                    'on_by_default' => true
+                ),
+                'reschedule-limit' => array(
+                    'name' => __('Reschedule Limit', 'latepoint-plus'),
+                    'path' => 'reschedule-limit',
+                    'class' => 'OsPlusRescheduleLimitModule',
+                    'description' => __('Set how many times a customer can reschedule one booking. After that they can only cancel.', 'latepoint-plus'),
+                    'icon' => 'latepoint-icon latepoint-icon-rotate-cw',
+                    'version' => '1.2.0',
+                    'on_by_default' => true,
+                    'requires' => 'Pro Features'
                 ),
                 'uiupdates' => array(
                     'name' => __('UI Updates', 'latepoint-plus'),
@@ -254,6 +273,11 @@ if (!class_exists('LatePointPlus')):
                 return empty($module['beta']);
             }
 
+            // A module added after the admin last saved the list is on unless the module says otherwise.
+            if (!array_key_exists($module_id, $active_modules) && !empty($module['on_by_default'])) {
+                return true;
+            }
+
             return !empty($active_modules[$module_id]);
         }
 
@@ -292,12 +316,14 @@ if (!class_exists('LatePointPlus')):
                         require_once LATEPOINT_PLUS_PLUGIN_PATH . 'lib/modules/dynamic-pricing/helpers/class-dynamic-pricing-rules-helper.php';
                         require_once LATEPOINT_PLUS_PLUGIN_PATH . 'lib/modules/dynamic-pricing/helpers/class-dynamic-pricing-money-helper.php';
                         require_once LATEPOINT_PLUS_PLUGIN_PATH . 'lib/modules/dynamic-pricing/helpers/class-dynamic-pricing-booking-helper.php';
+                        require_once LATEPOINT_PLUS_PLUGIN_PATH . 'lib/modules/dynamic-pricing/helpers/class-dynamic-pricing-preview-helper.php';
                     }
 
                     if ($id === 'gift-cards') {
                         require_once LATEPOINT_PLUS_PLUGIN_PATH . 'lib/modules/gift-cards/helpers/gift_cards_helper.php';
                         require_once LATEPOINT_PLUS_PLUGIN_PATH . 'lib/modules/gift-cards/helpers/gift_cards_feature_helper.php';
                         require_once LATEPOINT_PLUS_PLUGIN_PATH . 'lib/modules/gift-cards/helpers/gift_card_sales_helper.php';
+                        require_once LATEPOINT_PLUS_PLUGIN_PATH . 'lib/modules/gift-cards/helpers/store_credit_helper.php';
                     }
                     if ($id === 'airwallex') {
                         require_once LATEPOINT_PLUS_PLUGIN_PATH . 'lib/modules/airwallex/helpers/airwallex_api_helper.php';

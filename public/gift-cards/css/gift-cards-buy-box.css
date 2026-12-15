@@ -1,0 +1,40 @@
+/* Gift card buy box: only what LatePoint's own clean page does not already style. */
+.lpgc-buy-wrapper .lpgc-hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+.lpgc-buy-wrapper .invoice-due-amount-wrapper{margin-bottom:24px}
+.lpgc-buy-wrapper .invoice-due-amount-inner{min-width:0}
+.lpgc-buy-wrapper .lpgc-presets{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 14px}
+.lpgc-buy-wrapper .lpgc-presets .lp-option{flex:0 1 auto;min-width:72px;padding:0 6px;border:0;background:#fff;border-radius:var(--latepoint-border-radius,6px);font-family:inherit}
+.lpgc-buy-wrapper .lpgc-presets .lp-option .lp-option-label{display:block;padding:8px 10px;font-size:16px}
+.lpgc-buy-wrapper .lpgc-credit-note{margin-top:6px}
+.lpgc-buy-wrapper .lpgc-amount-input{font-size:20px;font-weight:600}
+.lpgc-buy-wrapper .os-form-sub-header{margin:20px 0 10px}
+.lpgc-buy-wrapper .os-form-sub-header h3{margin:0;font-size:15px;color:var(--latepoint-body-color)}
+.lpgc-buy-wrapper .latepoint-message{margin-bottom:18px;padding:10px 15px}
+.lpgc-buy-wrapper .lpgc-note{margin:0;padding:0 40px 20px;text-align:center;color:#7c85a3;font-size:13px}
+.lpgc-buy-wrapper .clean-layout-content-footer .latepoint-btn{display:flex;align-items:center;justify-content:center;gap:8px}
+@media (max-width:520px){
+	.latepoint-clean-body.with-pattern>.latepoint-w{padding:20px 12px}
+	.lpgc-buy-wrapper .clean-layout-content-header,.lpgc-buy-wrapper .clean-layout-content-footer{padding-left:20px;padding-right:20px}
+	.lpgc-buy-wrapper .clean-layout-content-body{padding:46px 20px 24px}
+	.lpgc-buy-wrapper .os-row>[class*="os-col-"]{width:100%}
+}
+
+/* Digital gift card page */
+.lpgc-card{display:flex;flex-direction:column;gap:6px;padding:24px;border-radius:var(--latepoint-border-radius-lg, 16px);color:#fff;background:linear-gradient(135deg, color-mix(in srgb, var(--latepoint-brand-primary, #1d7bff), #000 55%), var(--latepoint-brand-primary, #1d7bff) 60%, color-mix(in srgb, var(--latepoint-brand-primary, #1d7bff), #fff 45%));-webkit-print-color-adjust:exact;print-color-adjust:exact;overflow-wrap:anywhere}
+.lpgc-card-site{font-size:14px;opacity:.85}
+.lpgc-card-label{font-size:13px;letter-spacing:.14em;text-transform:uppercase;opacity:.85}
+.lpgc-card-value{font-size:46px;line-height:1.1}
+.lpgc-card-code{align-self:stretch;margin:12px 0 4px;padding:12px;border:1px dashed rgba(255,255,255,.7);border-radius:var(--latepoint-border-radius, 8px);text-align:center;font:700 22px/1.2 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em}
+.lpgc-card-expiry{font-size:13px;opacity:.85}
+.lpgc-greeting{margin-top:18px}
+.lpgc-greeting p{margin:0 0 6px;font-weight:600}
+.lpgc-card-wrapper blockquote{margin:0;padding-left:12px;border-left:3px solid #cad2e0;color:var(--latepoint-body-color, #1f222b);overflow-wrap:anywhere}
+.lpgc-balance{margin:16px 0;text-align:center;font-weight:600}
+.lpgc-card-actions{display:flex;gap:10px}
+.lpgc-card-wrapper .lpgc-card-actions .latepoint-btn{display:flex;align-items:center;justify-content:center}
+.lpgc-card-wrapper .lpgc-note{padding:0;margin:12px 0 0}
+@media print{
+	.latepoint-clean-body.with-pattern{background:#fff}
+	.lpgc-card-wrapper{box-shadow:none;max-width:none}
+	.lpgc-card-wrapper .clean-layout-content-footer,.lpgc-card-wrapper .lpgc-note{display:none}
+}

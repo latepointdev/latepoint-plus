@@ -28,14 +28,14 @@ if (!class_exists('OsPlusGiftCardsModule')):
         /**
          * Module version
          */
-        protected static $module_version = '1.1.4';
+        protected static $module_version = '1.2.0';
 
         /**
          * Schema version of the gift card tables (bump when register_database_tables changes).
          * Existing sites that only had the cards and transactions tables get the offers and
          * purchases tables when this differs from the stored value.
          */
-        const DB_VERSION = '3';
+        const DB_VERSION = '6';
 
         /**
          * Initialize the module
@@ -64,12 +64,18 @@ if (!class_exists('OsPlusGiftCardsModule')):
             // Admin assets (LatePoint+ admin hook; the feature helper also hooks LatePoint's own).
             add_action('latepoint_plus_enqueue_admin_assets', array('OsGiftCardsFeatureHelper', 'enqueue_admin_assets'));
 
+            // Let managers and agents with the right transaction permissions open Gift Cards
+            add_filter('latepoint_capabilities_for_controllers', array(__CLASS__, 'register_capabilities'));
+
             // Checkout, admin menu, refunds, selling
             if (class_exists('OsGiftCardsFeatureHelper')) {
                 OsGiftCardsFeatureHelper::init_hooks();
             }
             if (class_exists('OsGiftCardSalesHelper')) {
                 OsGiftCardSalesHelper::init_hooks();
+            }
+            if (class_exists('OsStoreCreditHelper')) {
+                OsStoreCreditHelper::init_hooks();
             }
 
             // Housekeeping: mark expired cards and finish gift card sales whose payment
@@ -151,14 +157,33 @@ if (!class_exists('OsPlusGiftCardsModule')):
         /**
          * Hourly housekeeping.
          */
+        public static function register_capabilities($capabilities)
+        {
+            // Gift cards are money held for a customer, so they follow the transaction permissions.
+            $rules = array(
+                'default'    => array('transaction__edit'),
+                'per_action' => array(
+                    'index'        => array('transaction__view'),
+                    'transactions' => array('transaction__view'),
+                    'export_csv'   => array('transaction__view'),
+                    'destroy'      => array('transaction__delete'),
+                ),
+            );
+            $capabilities['OsGiftCardsController'] = $rules;
+            $capabilities['OsGiftCardOffersController'] = $rules;
+            return $capabilities;
+        }
+
         public static function run_maintenance()
         {
             self::load_models();
-            foreach (array('gift_cards_helper', 'gift_card_sales_helper') as $helper) {
+            foreach (array('gift_cards_helper', 'gift_card_sales_helper', 'store_credit_helper') as $helper) {
                 require_once LATEPOINT_GIFT_CARDS_MODULE_PATH . 'helpers/' . $helper . '.php';
             }
             OsGiftCardsHelper::expire_old_cards();
             OsGiftCardSalesHelper::recover_sales();
+            OsGiftCardSalesHelper::deliver_scheduled();
+            OsGiftCardSalesHelper::send_expiry_reminders();
         }
 
         /**
@@ -223,6 +248,9 @@ if (!class_exists('OsPlusGiftCardsModule')):
                 customer_id mediumint(9) DEFAULT NULL,
                 expires_at date DEFAULT NULL,
                 notes text,
+                kind varchar(10) NOT NULL DEFAULT 'gift',
+                service_ids varchar(255) NOT NULL DEFAULT '',
+                reminded_at datetime DEFAULT NULL,
                 created_at datetime,
                 updated_at datetime,
                 PRIMARY KEY  (id),
@@ -256,6 +284,12 @@ if (!class_exists('OsPlusGiftCardsModule')):
                 price decimal(20,4) NOT NULL,
                 value decimal(20,4) NOT NULL,
                 valid_days int(11) NOT NULL DEFAULT 0,
+                custom_amount tinyint(1) NOT NULL DEFAULT 0,
+                min_amount decimal(20,4) NOT NULL DEFAULT 0,
+                max_amount decimal(20,4) NOT NULL DEFAULT 0,
+                amount_presets varchar(120) NOT NULL DEFAULT '',
+                bonus_percent decimal(7,2) NOT NULL DEFAULT 0,
+                service_ids varchar(255) NOT NULL DEFAULT '',
                 status varchar(20) NOT NULL DEFAULT 'active',
                 created_at datetime,
                 updated_at datetime,
@@ -275,10 +309,13 @@ if (!class_exists('OsPlusGiftCardsModule')):
                 recipient_name varchar(190),
                 recipient_email varchar(190),
                 message text,
+                deliver_on date DEFAULT NULL,
+                delivered_at datetime DEFAULT NULL,
                 view_token varchar(40),
                 price decimal(20,4) NOT NULL,
                 value decimal(20,4) NOT NULL,
                 valid_days int(11) NOT NULL DEFAULT 0,
+                service_ids varchar(255) NOT NULL DEFAULT '',
                 gift_card_id mediumint(9) DEFAULT NULL,
                 status varchar(20) NOT NULL DEFAULT 'pending',
                 created_at datetime,

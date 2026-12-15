@@ -1,0 +1,12 @@
+<div style="font-size: 16px; margin-bottom: 20px; line-height: 1.6;">
+	Hi {{customer_full_name}},
+	<br><br>
+	A reminder that <strong>{{event_name}}</strong> is coming up: <strong>{{event_this_date}}</strong>.
+</div>
+<h4 style="margin-bottom: 10px; margin-top: 0px; font-size: 16px; font-weight: bold;">All Dates</h4>
+{{event_dates_list}}
+<h4 style="margin-bottom: 10px; margin-top: 0px; font-size: 16px; font-weight: bold;">Where</h4>
+<ul>
+	<li><span>Location:</span> <strong>{{event_location_name}}</strong> {{event_location_address}}</li>
+	<li><span>Registration Code:</span> <strong>{{registration_code}}</strong></li>
+</ul>

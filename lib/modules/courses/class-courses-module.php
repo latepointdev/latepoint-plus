@@ -27,8 +27,14 @@ if (!class_exists('OsPlusCoursesModule')):
             self::maybe_create_database_tables();
             self::maybe_create_default_workflows();
 
-            // Register controller for routing
-            add_filter('latepoint_addon_routed_controllers', [__CLASS__, 'register_controllers']);
+            // Let managers open the Courses screens (administrators always can)
+            add_filter('latepoint_capabilities_for_controllers', [__CLASS__, 'register_capabilities']);
+
+            // Workflow event: "Course Enrolment Created"
+            add_filter('latepoint_process_event_types', [__CLASS__, 'add_process_event_types']);
+            add_filter('latepoint_process_event_names', [__CLASS__, 'add_process_event_names']);
+            add_filter('latepoint_get_object_model_type_for_process', [__CLASS__, 'set_object_model_type_for_process'], 10, 3);
+            add_filter('latepoint_get_event_time_utc_for_process', [__CLASS__, 'set_event_time_utc_for_process'], 10, 3);
 
             // Register menu
             add_filter('latepoint_side_menu', [__CLASS__, 'add_menu_item'], 10, 2);
@@ -42,9 +48,8 @@ if (!class_exists('OsPlusCoursesModule')):
             // Un-enroll when order item is deleted
             add_action('latepoint_order_item_will_be_deleted', [__CLASS__, 'handle_order_item_deleted']);
 
-            // Un-enroll when a booking is cancelled
-            add_action('latepoint_booking_cancelled', [__CLASS__, 'handle_booking_cancelled'], 10, 1);
-            add_action('latepoint_booking_status_changed', [__CLASS__, 'handle_booking_status_changed'], 10, 2);
+            // Un-enroll when every session booking of an enrolment has been cancelled
+            add_action('latepoint_booking_updated', [__CLASS__, 'handle_booking_updated'], 10, 2);
 
             // Customer cabinet — courses tab
             add_action('latepoint_customer_dashboard_after_tabs', [__CLASS__, 'render_cabinet_tab']);
@@ -217,120 +222,106 @@ if (!class_exists('OsPlusCoursesModule')):
          */
         private static function maybe_create_default_workflows()
         {
-            // Guard: only run once (avoids DB queries on every page load)
-            if (get_option('latepoint_courses_default_workflows_created')) {
+            // Guard: only run once per version (avoids DB queries on every page load)
+            if (get_option('latepoint_courses_default_workflows_version') === '2') {
                 return;
             }
 
-            if (!class_exists('OsProcessModel'))
+            if (!class_exists('OsProcessModel') || !class_exists('OsProcessesHelper') || !class_exists('\\LatePoint\\Misc\\ProcessAction')) {
                 return;
+            }
 
-            $process_model = new OsProcessModel();
+            $defaults = [
+                'Course Enrollment Customer Notification' => [
+                    'to_email' => '{{customer_full_name}} <{{customer_email}}>',
+                    'subject' => 'You are enrolled in {{service_name}}!',
+                    'content' => '<p>Hi {{customer_first_name}},</p><p>You have successfully been enrolled in our course: <strong>{{service_name}}</strong>.</p><p>{{service_description}}</p><p><strong>Course Materials:</strong></p>{{course_materials}}<p><strong>Meeting Links:</strong></p>{{course_meeting_links}}<p>Please log in to your dashboard to view the full schedule and manage your enrollment.</p>',
+                ],
+                'Course Enrollment Agent Notification' => [
+                    'to_email' => '{{agent_full_name}} <{{agent_email}}>',
+                    'subject' => 'New Enrollment: {{customer_full_name}} in {{service_name}}',
+                    'content' => '<p>Hi {{agent_first_name}},</p><p>A new customer has enrolled in your course: <strong>{{service_name}}</strong>.</p><p><strong>Customer:</strong> {{customer_full_name}} ({{customer_email}})</p><p>Check your LatePoint dashboard for full details.</p>',
+                ],
+            ];
 
-            // Default Customer Enrollment Email
-            $customer_process = $process_model->where(['event_type' => 'course_enrollment_created', 'name' => 'Course Enrollment Customer Notification'])->set_limit(1)->get_results();
-            if (empty($customer_process)) {
-                $new_process = new OsProcessModel();
-                $new_process->name = 'Course Enrollment Customer Notification';
-                $new_process->event_type = 'course_enrollment_created';
-                $new_process->status = LATEPOINT_STATUS_ACTIVE;
-
+            foreach ($defaults as $name => $email) {
                 $actions = [
-                    [
-                        'type' => 'action',
-                        'id' => uniqid(),
-                        'settings' => [
-                            'type' => 'send_email',
-                            'status' => 'active',
-                            'settings' => [
-                                'to' => '{{customer_email}}',
-                                'subject' => 'You are enrolled in {{service_name}}!',
-                                'content' => '<p>Hi {{customer_first_name}},</p><p>You have successfully been enrolled in our course: <strong>{{service_name}}</strong>.</p><p>{{service_description}}</p><p><strong>Course Materials:</strong></p>{{course_materials}}<p><strong>Meeting Links:</strong></p>{{course_meeting_links}}<p>Please log in to your dashboard to view the full schedule and manage your enrollment.</p>'
-                            ]
-                        ]
-                    ]
+                    \LatePoint\Misc\ProcessAction::generate_id() => [
+                        'type' => 'send_email',
+                        'settings' => $email,
+                    ],
                 ];
-                $new_process->actions_json = json_encode($actions);
-                $new_process->save();
+                $groups = OsProcessesHelper::iterate_trigger_conditions([], $actions);
+                $groups[0]['time_offset'] = [];
+
+                $existing = (new OsProcessModel())->where(['event_type' => 'course_enrollment_created', 'name' => $name])->set_limit(1)->get_results_as_models();
+                if (is_array($existing)) {
+                    $existing = reset($existing);
+                }
+                // Version 1 saved these in a shape LatePoint cannot read ("to" instead of
+                // "to_email"). Rewrite those; leave any workflow the admin has edited.
+                if ($existing && !empty($existing->id)) {
+                    if (strpos((string) $existing->actions_json, '"to_email"') === false) {
+                        $existing->actions_json = wp_json_encode($groups);
+                        $existing->save();
+                    }
+                    continue;
+                }
+
+                $process = new OsProcessModel();
+                $process->name = $name;
+                $process->event_type = 'course_enrollment_created';
+                $process->status = LATEPOINT_STATUS_ACTIVE;
+                $process->actions_json = wp_json_encode($groups);
+                $process->save();
             }
 
-            // Default Agent Enrollment Email
-            $agent_process = $process_model->where(['event_type' => 'course_enrollment_created', 'name' => 'Course Enrollment Agent Notification'])->set_limit(1)->get_results();
-            if (empty($agent_process)) {
-                $new_process = new OsProcessModel();
-                $new_process->name = 'Course Enrollment Agent Notification';
-                $new_process->event_type = 'course_enrollment_created';
-                $new_process->status = LATEPOINT_STATUS_ACTIVE;
-
-                $actions = [
-                    [
-                        'type' => 'action',
-                        'id' => uniqid(),
-                        'settings' => [
-                            'type' => 'send_email',
-                            'status' => 'active',
-                            'settings' => [
-                                'to' => '{{agent_email}}',
-                                'subject' => 'New Enrollment: {{customer_full_name}} in {{service_name}}',
-                                'content' => '<p>Hi {{agent_first_name}},</p><p>A new customer has enrolled in your course: <strong>{{service_name}}</strong>.</p><p><strong>Customer:</strong> {{customer_full_name}} ({{customer_email}})</p><p>Check your LatePoint dashboard for full details.</p>'
-                            ]
-                        ]
-                    ]
-                ];
-                $new_process->actions_json = json_encode($actions);
-                $new_process->save();
-            }
-
-            // Mark as created so we don't run again
-            update_option('latepoint_courses_default_workflows_created', true);
+            update_option('latepoint_courses_default_workflows_version', '2');
         }
 
         /**
-         * Un-enroll customer when their booking is cancelled.
+         * Un-enrol a customer once every session booking of their enrolment is cancelled.
+         * Cancelling one session leaves the enrolment alone.
+         *
+         * @param OsBookingModel      $booking     Booking after the change.
+         * @param OsBookingModel|null $old_booking Booking before the change.
          */
-        public static function handle_booking_cancelled($booking)
+        public static function handle_booking_updated($booking, $old_booking = null)
         {
-            self::unenrol_customer_for_booking($booking);
-        }
-
-        /**
-         * Un-enroll customer when booking status changes to cancelled/rejected.
-         */
-        public static function handle_booking_status_changed($booking, $old_status)
-        {
-            $cancel_statuses = ['cancelled', 'rejected', 'no_show'];
-            if (in_array($booking->status, $cancel_statuses)) {
-                self::unenrol_customer_for_booking($booking);
+            if (!class_exists('OsCourseEnrolmentModel') || !$booking || empty($booking->order_item_id)) {
+                return;
             }
-        }
-
-        /**
-         * Find and cancel the course enrolment linked to a given booking's service.
-         */
-        private static function unenrol_customer_for_booking($booking)
-        {
-            if (!class_exists('OsCourseEnrolmentModel') || !$booking->customer_id || !$booking->service_id) {
+            if ($booking->status !== LATEPOINT_BOOKING_STATUS_CANCELLED) {
+                return;
+            }
+            if ($old_booking && $old_booking->status === LATEPOINT_BOOKING_STATUS_CANCELLED) {
                 return;
             }
 
-            global $wpdb;
+            $order = $booking->get_order();
+            if (!$order || $order->is_new_record()) {
+                return;
+            }
 
-            // Find active enrolment for this customer in any course linked to this service
-            $enrolment = $wpdb->get_row($wpdb->prepare(
-                "SELECT e.* FROM " . LATEPOINT_TABLE_COURSE_ENROLMENTS . " e
-                 INNER JOIN " . LATEPOINT_TABLE_COURSES . " c ON c.id = e.course_id
-                 WHERE e.customer_id = %d AND c.service_id = %d AND e.status = 'enrolled'
-                 LIMIT 1",
-                $booking->customer_id,
-                $booking->service_id
-            ));
+            $enrolment_model = new OsCourseEnrolmentModel();
+            $enrolments = $enrolment_model->where(['order_id' => $order->id, 'status' => 'enrolled'])->get_results_as_models();
+            if (empty($enrolments)) {
+                return;
+            }
+            if (!is_array($enrolments)) {
+                $enrolments = [$enrolments];
+            }
 
-            if ($enrolment) {
-                $wpdb->update(
-                    LATEPOINT_TABLE_COURSE_ENROLMENTS,
-                    ['status' => 'unenrolled'],
-                    ['id' => $enrolment->id]
-                );
+            // Still enrolled while any other session of the order is not cancelled
+            foreach ($order->get_bookings_from_order_items(true) as $order_booking) {
+                if ($order_booking->id && $order_booking->id != $booking->id && $order_booking->status !== LATEPOINT_BOOKING_STATUS_CANCELLED) {
+                    return;
+                }
+            }
+
+            foreach ($enrolments as $enrolment) {
+                $enrolment->status = 'cancelled';
+                $enrolment->save();
             }
         }
 
@@ -532,10 +523,49 @@ if (!class_exists('OsPlusCoursesModule')):
         /**
          * Register controllers
          */
-        public static function register_controllers($controllers)
+        public static function register_capabilities($capabilities)
         {
-            $controllers[] = 'courses';
-            return $controllers;
+            // Courses are built on services, so they follow the service permissions.
+            $capabilities['OsCoursesController'] = [
+                'default'    => ['service__edit'],
+                'per_action' => [
+                    'index'   => ['service__view'],
+                    'destroy' => ['service__delete'],
+                ],
+            ];
+            return $capabilities;
+        }
+
+        public static function add_process_event_types($types)
+        {
+            $types[] = 'course_enrollment_created';
+            return $types;
+        }
+
+        public static function add_process_event_names($names)
+        {
+            $names['course_enrollment_created'] = __('Course Enrolment Created', 'latepoint-plus');
+            return $names;
+        }
+
+        /**
+         * Course workflows run on the booking of the first session, so every booking,
+         * customer, agent and service variable is available in them.
+         */
+        public static function set_object_model_type_for_process($type, $process, $objects)
+        {
+            if ($process->event_type === 'course_enrollment_created') {
+                return 'booking';
+            }
+            return $type;
+        }
+
+        public static function set_event_time_utc_for_process($time, $process, $objects)
+        {
+            if ($process->event_type === 'course_enrollment_created') {
+                return new OsWpDateTime('now', new DateTimeZone('UTC'));
+            }
+            return $time;
         }
 
         /**
@@ -587,6 +617,21 @@ if (!class_exists('OsPlusCoursesModule')):
                 self::$module_version,
                 true
             );
+
+            wp_localize_script('latepoint-plus-courses-admin', 'lp_courses_admin', [
+                'i18n' => [
+                    'remove'         => __('Remove', 'latepoint-plus'),
+                    'selectWeekday'  => __('Please select at least one weekday', 'latepoint-plus'),
+                    'generateError'  => __('Error generating sessions', 'latepoint-plus'),
+                    'selectDate'     => __('Please select a date', 'latepoint-plus'),
+                    'removeAll'      => __('Remove all sessions?', 'latepoint-plus'),
+                    'unenrollConfirm' => __('Un-enroll this customer from the course?', 'latepoint-plus'),
+                    'selectMaterial' => __('Select Course Material', 'latepoint-plus'),
+                    'addMaterial'    => __('Add Material', 'latepoint-plus'),
+                    'noSessions'     => __('No sessions added yet. Use Quick Fill or add manually.', 'latepoint-plus'),
+                    'cancelled'      => __('Cancelled', 'latepoint-plus'),
+                ],
+            ]);
         }
 
         /**

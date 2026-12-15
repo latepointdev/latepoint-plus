@@ -9,9 +9,9 @@
 .lp-airwallex-dropin-container {
     min-height: 200px;
     padding: 15px;
-    border: 1px solid #e0e0e0;
-    border-radius: 8px;
-    background: #fafafa;
+    border: 1px solid #cad2e0;
+    border-radius:var(--latepoint-border-radius, 8px);
+    background: #f5f6fa;
 }
 
 .lp-airwallex-loading {
@@ -19,15 +19,15 @@
     align-items: center;
     justify-content: center;
     min-height: 150px;
-    color: #666;
+    color: var(--latepoint-color-text-faded, #7c85a3);
 }
 
 .lp-airwallex-loading::after {
     content: '';
     width: 20px;
     height: 20px;
-    border: 2px solid #ddd;
-    border-top-color: #667eea;
+    border: 2px solid #cad2e0;
+    border-top-color: var(--latepoint-brand-primary, #1d7bff);
     border-radius: 50%;
     margin-left: 10px;
     animation: lp-airwallex-spin 0.8s linear infinite;
@@ -41,10 +41,10 @@
 
 .lp-airwallex-error {
     padding: 15px;
-    background: #ffe6e6;
-    border: 1px solid #ffcccc;
-    border-radius: 6px;
-    color: #c00;
+    background: color-mix(in srgb, #d83838 10%, #fff);
+    border: 1px solid #d83838;
+    border-radius:var(--latepoint-border-radius, 8px);
+    color: #d83838;
     font-size: 14px;
 }
 
@@ -52,5 +52,5 @@
 .airwallex-element {
     padding: 12px;
     background: #fff;
-    border-radius: 6px;
+    border-radius:var(--latepoint-border-radius, 8px);
 }

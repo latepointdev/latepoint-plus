@@ -200,6 +200,42 @@ class OsAirwallexApiHelper
     }
 
     /**
+     * Request body for a refund. Airwallex takes the amount in decimals, rounded to the currency.
+     *
+     * @param string $payment_intent_id PaymentIntent that was paid.
+     * @param float  $amount            Amount to give back.
+     * @param string $currency          Currency of the payment.
+     * @param string $request_id        Unique id for this attempt.
+     * @return array
+     */
+    public static function build_refund_request($payment_intent_id, $amount, $currency, $request_id = '')
+    {
+        return array(
+            'request_id' => $request_id !== '' ? $request_id : wp_generate_uuid4(),
+            'payment_intent_id' => (string) $payment_intent_id,
+            'amount' => round((float) $amount, self::currency_decimals($currency)),
+            'reason' => 'Requested by merchant',
+        );
+    }
+
+    /**
+     * Refund (part of) a payment.
+     *
+     * @return array|false Airwallex's refund object, or false when Airwallex refused it.
+     */
+    public static function create_refund($payment_intent_id, $amount, $currency)
+    {
+        $response = self::api_request('/pa/refunds/create', 'POST', self::build_refund_request($payment_intent_id, $amount, $currency));
+        if (!is_array($response) || empty($response['id'])) {
+            return false;
+        }
+        if (isset($response['status']) && strtoupper((string) $response['status']) === 'FAILED') {
+            return false;
+        }
+        return $response;
+    }
+
+    /**
      * Test API connection
      *
      * @return array Result with 'success' and 'message'

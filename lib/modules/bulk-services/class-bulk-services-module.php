@@ -81,13 +81,19 @@ if (!class_exists('OsPlusBulkServicesModule')):
                 </div>
                 <?php if (count($categories) > 1): ?>
                     <div class="bulk-services-category-filter">
-                        <label for="bulk-services-category-select"><?php esc_html_e('Filter by Category:', 'latepoint-plus'); ?></label>
-                        <select id="bulk-services-category-select" class="bulk-services-category-select">
-                            <?php foreach ($categories as $category): ?>
-                                <option value="<?php echo esc_attr($category['id']); ?>"><?php echo esc_html($category['name']); ?>
-                                </option>
-                            <?php endforeach; ?>
-                        </select>
+                        <?php
+                        $bulk_category_options = array();
+                        foreach ($categories as $category) {
+                            $bulk_category_options[$category['id']] = $category['name'];
+                        }
+                        echo OsFormHelper::select_field(
+                            'bulk_services_category',
+                            __('Filter by Category', 'latepoint-plus'),
+                            $bulk_category_options,
+                            '',
+                            array('id' => 'bulk-services-category-select', 'class' => 'bulk-services-category-select', 'theme' => 'simple')
+                        );
+                        ?>
                     </div>
                 <?php endif; ?>
                 <div class="os-complex-connections-selector bulk-services-selector">

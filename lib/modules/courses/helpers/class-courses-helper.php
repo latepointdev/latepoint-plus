@@ -125,7 +125,7 @@ if (!class_exists('OsPlusCoursesHelper')):
         public static function register_email_variables()
         {
             ?>
-            <div class="available-vars-block" style="border-top: 2px dashed #e2e8f0; margin-top: 20px; padding-top: 20px;">
+            <div class="available-vars-block">
                 <h4><?php esc_html_e('Course Info', 'latepoint-plus'); ?></h4>
                 <ul>
                     <li><span class="var-label"><?php esc_html_e('Service Description:', 'latepoint-plus'); ?></span> <span

@@ -13,8 +13,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 ?>
 <div class="lpgc-admin">
 	<?php if ( ! $can_sell ) : ?>
-		<div class="lpgc-notice">
-			<?php esc_html_e( 'Buyers cannot pay yet: turn on an online payment processor under Settings → Payments. Until then the links show "not available".', 'latepoint-plus' ); ?>
+		<div class="latepoint-fix-records-warning">
+			<i class="latepoint-icon latepoint-icon-info"></i>
+			<div><?php esc_html_e( 'Buyers cannot pay yet: turn on an online payment processor under Settings → Payments. Until then the links show "not available".', 'latepoint-plus' ); ?></div>
 		</div>
 	<?php endif; ?>
 
@@ -44,12 +45,21 @@ if ( ! defined( 'ABSPATH' ) ) {
 				<div class="lpgc-offer">
 					<div class="lpgc-offer-head">
 						<strong><?php echo esc_html( $offer->name ); ?></strong>
-						<span class="lpgc-pill lpgc-pill-<?php echo esc_attr( $offer->status ); ?>"><?php 'active' === $offer->status ? esc_html_e( 'On sale', 'latepoint-plus' ) : esc_html_e( 'Off', 'latepoint-plus' ); ?></span>
+						<span class="os-column-status <?php echo 'active' === $offer->status ? 'os-column-status-active' : 'os-column-status-disabled'; ?>"><?php 'active' === $offer->status ? esc_html_e( 'On sale', 'latepoint-plus' ) : esc_html_e( 'Off', 'latepoint-plus' ); ?></span>
 					</div>
 					<div class="lpgc-offer-meta">
 						<?php
-						/* translators: 1: price, 2: credit value */
-						echo esc_html( sprintf( __( '%1$s buys %2$s of credit', 'latepoint-plus' ), OsMoneyHelper::format_price( $offer->price, true, false ), OsMoneyHelper::format_price( $offer->value, true, false ) ) );
+						if ( $offer->is_custom() ) {
+							/* translators: 1: smallest amount, 2: largest amount */
+							echo esc_html( sprintf( __( 'Buyer chooses: %1$s to %2$s', 'latepoint-plus' ), OsMoneyHelper::format_price( $offer->get_min_amount(), true, true ), OsMoneyHelper::format_price( $offer->get_max_amount(), true, true ) ) );
+							if ( floatval( $offer->bonus_percent ) > 0 ) {
+								/* translators: %s: bonus percent */
+								echo esc_html( ' · ' . sprintf( __( '%s%% bonus', 'latepoint-plus' ), rtrim( rtrim( number_format( floatval( $offer->bonus_percent ), 2, '.', '' ), '0' ), '.' ) ) );
+							}
+						} else {
+							/* translators: 1: price, 2: credit value */
+							echo esc_html( sprintf( __( '%1$s buys %2$s of credit', 'latepoint-plus' ), OsMoneyHelper::format_price( $offer->price, true, false ), OsMoneyHelper::format_price( $offer->value, true, false ) ) );
+						}
 						if ( $offer->valid_days > 0 ) {
 							/* translators: %d: days */
 							echo esc_html( ' · ' . sprintf( __( '%d days', 'latepoint-plus' ), $offer->valid_days ) );
@@ -72,64 +82,70 @@ if ( ! defined( 'ABSPATH' ) ) {
 			<?php endforeach; ?>
 		</div>
 	<?php else : ?>
-		<div class="lpgc-empty">
-			<i class="latepoint-icon latepoint-icon-external-link"></i>
-			<h3><?php esc_html_e( 'No gift cards on sale yet', 'latepoint-plus' ); ?></h3>
-			<p><?php esc_html_e( 'Start with three ready-made amounts, or create your own. You can edit them any time.', 'latepoint-plus' ); ?></p>
-			<p class="lpgc-empty-action">
-				<a href="#" class="latepoint-btn latepoint-btn-sm"
-					data-os-action="<?php echo esc_attr( OsRouterHelper::build_route_name( 'gift_card_offers', 'create_starters' ) ); ?>"
-					data-os-params="<?php echo esc_attr( http_build_query( array( '_wpnonce' => wp_create_nonce( 'lpgc_starters' ) ) ) ); ?>"
-					data-os-success-action="reload">
-					<?php
-					echo esc_html(
-						sprintf(
-							/* translators: 1, 2, 3: amounts */
-							__( 'Add %1$s, %2$s and %3$s cards', 'latepoint-plus' ),
-							OsMoneyHelper::format_price( 20, true, true ),
-							OsMoneyHelper::format_price( 30, true, true ),
-							OsMoneyHelper::format_price( 40, true, true )
-						)
-					);
-					?>
-				</a>
-			</p>
+		<div class="no-results-w highlighted">
+			<div class="icon-w"><i class="latepoint-icon latepoint-icon-external-link"></i></div>
+			<h2 class="no-results-heading"><?php esc_html_e( 'No gift cards on sale yet', 'latepoint-plus' ); ?></h2>
+			<div class="no-results-sub"><?php esc_html_e( 'Start with three ready-made amounts, or create your own. You can edit them any time.', 'latepoint-plus' ); ?></div>
+			<a href="#" class="latepoint-btn"
+				data-os-action="<?php echo esc_attr( OsRouterHelper::build_route_name( 'gift_card_offers', 'create_starters' ) ); ?>"
+				data-os-params="<?php echo esc_attr( http_build_query( array( '_wpnonce' => wp_create_nonce( 'lpgc_starters' ) ) ) ); ?>"
+				data-os-success-action="reload">
+				<span>
+				<?php
+				echo esc_html(
+					sprintf(
+						/* translators: 1, 2, 3: amounts */
+						__( 'Add %1$s, %2$s and %3$s cards', 'latepoint-plus' ),
+						OsMoneyHelper::format_price( 20, true, true ),
+						OsMoneyHelper::format_price( 30, true, true ),
+						OsMoneyHelper::format_price( 40, true, true )
+					)
+				);
+				?>
+				</span><i class="latepoint-icon latepoint-icon-arrow-right"></i>
+			</a>
 		</div>
 	<?php endif; ?>
 
 	<?php if ( $sales ) : ?>
-		<h3 class="lpgc-subheading"><?php esc_html_e( 'Recent sales', 'latepoint-plus' ); ?></h3>
-		<div class="lpgc-table-wrap">
-			<table class="lpgc-table">
-				<thead>
-					<tr>
-						<th><?php esc_html_e( 'Buyer', 'latepoint-plus' ); ?></th>
-						<th><?php esc_html_e( 'Gift card', 'latepoint-plus' ); ?></th>
-						<th class="lpgc-num"><?php esc_html_e( 'Paid', 'latepoint-plus' ); ?></th>
-						<th><?php esc_html_e( 'Code', 'latepoint-plus' ); ?></th>
-						<th><?php esc_html_e( 'Date', 'latepoint-plus' ); ?></th>
-					</tr>
-				</thead>
-				<tbody>
-					<?php foreach ( $sales as $sale ) : ?>
-						<?php $card = $sale->gift_card_id ? new OsGiftCardModel( $sale->gift_card_id ) : null; ?>
-						<tr>
-							<td class="lpgc-code-cell"><?php echo esc_html( $sale->buyer_name ); ?><br><small><?php echo esc_html( $sale->buyer_email ); ?></small></td>
-							<td data-label="<?php esc_attr_e( 'Gift card', 'latepoint-plus' ); ?>"><?php echo esc_html( $sale->offer_name ); ?></td>
-							<td class="lpgc-num" data-label="<?php esc_attr_e( 'Paid', 'latepoint-plus' ); ?>"><?php echo esc_html( OsMoneyHelper::format_price( $sale->price, true, false ) ); ?></td>
-							<td data-label="<?php esc_attr_e( 'Code', 'latepoint-plus' ); ?>">
-								<?php
-								echo esc_html( $card && $card->id ? $card->code : '—' );
-								if ( 'cancelled' === $sale->status ) {
-									echo ' <span class="lpgc-pill lpgc-pill-inactive">' . esc_html__( 'Cancelled', 'latepoint-plus' ) . '</span>';
-								}
-								?>
-							</td>
-							<td data-label="<?php esc_attr_e( 'Date', 'latepoint-plus' ); ?>"><?php echo esc_html( date_i18n( get_option( 'date_format' ), strtotime( $sale->created_at ) ) ); ?></td>
-						</tr>
-					<?php endforeach; ?>
-				</tbody>
-			</table>
+		<div class="table-with-pagination-w has-scrollable-table lpgc-sales">
+			<div class="os-pagination-w with-actions">
+				<div class="table-heading-w"><h2 class="table-heading"><?php esc_html_e( 'Recent sales', 'latepoint-plus' ); ?></h2></div>
+			</div>
+			<div class="os-scrollable-table-w">
+				<div class="os-table-w os-table-compact">
+					<table class="os-table os-scrollable-table">
+						<thead>
+							<tr>
+								<th><?php esc_html_e( 'Buyer', 'latepoint-plus' ); ?></th>
+								<th><?php esc_html_e( 'Gift card', 'latepoint-plus' ); ?></th>
+								<th><?php esc_html_e( 'Paid', 'latepoint-plus' ); ?></th>
+								<th><?php esc_html_e( 'Code', 'latepoint-plus' ); ?></th>
+								<th><?php esc_html_e( 'Date', 'latepoint-plus' ); ?></th>
+							</tr>
+						</thead>
+						<tbody>
+							<?php foreach ( $sales as $sale ) : ?>
+								<?php $card = $sale->gift_card_id ? new OsGiftCardModel( $sale->gift_card_id ) : null; ?>
+								<tr>
+									<td><?php echo esc_html( $sale->buyer_name ); ?><br><small class="os-column-faded"><?php echo esc_html( $sale->buyer_email ); ?></small></td>
+									<td><?php echo esc_html( $sale->offer_name ); ?></td>
+									<td><?php echo esc_html( OsMoneyHelper::format_price( $sale->price, true, false ) ); ?></td>
+									<td>
+										<?php
+										echo esc_html( $card && $card->id ? $card->code : '—' );
+										if ( 'cancelled' === $sale->status ) {
+											echo ' <span class="os-column-status os-column-status-disabled">' . esc_html__( 'Cancelled', 'latepoint-plus' ) . '</span>';
+										}
+										?>
+									</td>
+									<td><?php echo esc_html( date_i18n( get_option( 'date_format' ), strtotime( $sale->created_at ) ) ); ?></td>
+								</tr>
+							<?php endforeach; ?>
+						</tbody>
+					</table>
+				</div>
+			</div>
 		</div>
 	<?php endif; ?>
 </div>

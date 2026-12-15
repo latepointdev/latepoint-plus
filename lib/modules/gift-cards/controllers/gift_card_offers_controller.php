@@ -44,14 +44,36 @@ class OsGiftCardOffersController extends OsController {
 
 		$offer = empty( $input['id'] ) ? new OsGiftCardOfferModel() : $this->load_or_fail( $input['id'] );
 
+		$money = function ( $key ) use ( $input ) {
+			return isset( $input[ $key ] ) ? round( floatval( OsMoneyHelper::convert_amount_from_money_input_to_db_format( (string) $input[ $key ] ) ), 2 ) : 0.0;
+		};
+
 		$offer->name       = sanitize_text_field( isset( $input['name'] ) ? $input['name'] : '' );
-		$offer->price      = round( floatval( isset( $input['price'] ) ? $input['price'] : 0 ), 2 );
-		$offer->value      = round( floatval( isset( $input['value'] ) ? $input['value'] : 0 ), 2 );
 		$offer->valid_days = intval( isset( $input['valid_days'] ) ? $input['valid_days'] : 0 );
+		$offer->service_ids = OsGiftCardsHelper::service_ids_to_string( isset( $input['service_ids'] ) ? $input['service_ids'] : '' );
 		$offer->status     = isset( $input['status'] ) && 'inactive' === $input['status'] ? 'inactive' : 'active';
 
-		if ( '' === $offer->name || $offer->price <= 0 || $offer->value <= 0 ) {
-			$this->respond( false, __( 'Enter a name, a price and a value greater than 0.', 'latepoint-plus' ) );
+		$offer->custom_amount = ( isset( $input['custom_amount'] ) && 'on' === $input['custom_amount'] ) ? 1 : 0;
+		if ( $offer->custom_amount ) {
+			$offer->min_amount     = $money( 'min_amount' );
+			$offer->max_amount     = $money( 'max_amount' );
+			$offer->bonus_percent  = isset( $input['bonus_percent'] ) ? round( floatval( str_replace( ',', '.', (string) $input['bonus_percent'] ) ), 2 ) : 0;
+			$offer->amount_presets = isset( $input['amount_presets'] ) ? substr( preg_replace( '/[^0-9.,\s]/', '', (string) $input['amount_presets'] ), 0, 120 ) : '';
+			$offer->price          = $offer->min_amount;
+			$offer->value          = $offer->min_amount;
+
+			if ( '' === $offer->name || $offer->min_amount <= 0 ) {
+				$this->respond( false, __( 'Enter a name and the smallest amount a buyer can choose.', 'latepoint-plus' ) );
+			}
+			if ( $offer->max_amount > 0 && $offer->max_amount < $offer->min_amount ) {
+				$this->respond( false, __( 'The largest amount must not be lower than the smallest amount.', 'latepoint-plus' ) );
+			}
+		} else {
+			$offer->price = $money( 'price' );
+			$offer->value = $money( 'value' );
+			if ( '' === $offer->name || $offer->price <= 0 || $offer->value <= 0 ) {
+				$this->respond( false, __( 'Enter a name, a price and a value greater than 0.', 'latepoint-plus' ) );
+			}
 		}
 		if ( ! $offer->save() ) {
 			$this->respond( false, $offer->get_error_messages() );

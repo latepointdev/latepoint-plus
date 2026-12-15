@@ -47,6 +47,13 @@ class OsGiftCardSalesHelper {
 		return ( $purchase && $purchase->id ) ? $purchase : null;
 	}
 
+	/**
+	 * Is this order the payment for a gift card sale?
+	 */
+	public static function is_sale_order( $order_id ) {
+		return (bool) self::find_purchase( 'order_id', $order_id );
+	}
+
 	public static function on_transaction_created( $transaction ) {
 		$purchase = self::find_purchase( 'order_id', $transaction->order_id );
 		if ( ! $purchase || 'pending' !== $purchase->status ) {
@@ -102,6 +109,7 @@ class OsGiftCardSalesHelper {
 		$gift_card->initial_balance = $purchase->value;
 		$gift_card->current_balance = $purchase->value;
 		$gift_card->status          = LATEPOINT_GIFT_CARD_STATUS_ACTIVE;
+		$gift_card->service_ids     = OsGiftCardsHelper::service_ids_to_string( $purchase->service_ids );
 		$gift_card->name            = mb_substr( $purchase->offer_name . ' - ' . $purchase->buyer_name, 0, 110 );
 		/* translators: %s: buyer email */
 		$gift_card->notes = sprintf( __( 'Sold online to %s', 'latepoint-plus' ), $purchase->buyer_email );
@@ -170,8 +178,14 @@ class OsGiftCardSalesHelper {
 		}
 	}
 
-	private static function send_emails( $purchase, $gift_card ) {
-		$site    = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
+	/**
+	 * Lines that describe a card in an email.
+	 *
+	 * @param OsGiftCardModel              $gift_card Card.
+	 * @param OsGiftCardPurchaseModel|null $purchase  Sale that created it, when there is one (gives the view link).
+	 * @return string[]
+	 */
+	private static function card_details( $gift_card, $purchase = null ) {
 		$value   = html_entity_decode( OsMoneyHelper::format_price( $gift_card->initial_balance, true, false ), ENT_QUOTES, 'UTF-8' );
 		$details = array(
 			/* translators: %s: gift card code */
@@ -184,30 +198,248 @@ class OsGiftCardSalesHelper {
 			$details[] = sprintf( __( 'Use by: %s', 'latepoint-plus' ), date_i18n( get_option( 'date_format' ), strtotime( $gift_card->expires_at ) ) );
 		}
 		$details[] = '';
-		/* translators: %s: link */
-		$details[] = sprintf( __( 'View or print the digital gift card: %s', 'latepoint-plus' ), $purchase->get_card_url() );
+		if ( $purchase && $purchase->view_token ) {
+			/* translators: %s: link */
+			$details[] = sprintf( __( 'View or print the digital gift card: %s', 'latepoint-plus' ), $purchase->get_card_url() );
+		}
 		/* translators: %s: site address */
 		$details[] = sprintf( __( 'Enter the code at checkout when you book: %s', 'latepoint-plus' ), home_url( '/' ) );
 
+		return $details;
+	}
+
+	/**
+	 * Email a gift card to someone. Used for sales, scheduled delivery, resending and
+	 * for cards an admin creates by hand.
+	 *
+	 * @param OsGiftCardModel              $gift_card   Card.
+	 * @param string                       $to          Email address.
+	 * @param string                       $from_name   Who it is from (optional).
+	 * @param string                       $message     Personal message (optional).
+	 * @param OsGiftCardPurchaseModel|null $purchase    Sale, for the view link.
+	 * @return bool
+	 */
+	public static function email_card( $gift_card, $to, $from_name = '', $message = '', $purchase = null ) {
+		if ( ! is_email( $to ) ) {
+			return false;
+		}
+		$site = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
+
+		if ( '' !== trim( (string) $from_name ) ) {
+			/* translators: 1: sender name, 2: site name */
+			$lines = array( sprintf( __( '%1$s has sent you a gift card for %2$s.', 'latepoint-plus' ), $from_name, $site ), '' );
+		} else {
+			/* translators: %s: site name */
+			$lines = array( sprintf( __( 'Here is your gift card for %s.', 'latepoint-plus' ), $site ), '' );
+		}
+		if ( '' !== trim( (string) $message ) ) {
+			$lines[] = $message;
+			$lines[] = '';
+		}
+
+		/* translators: %s: site name */
+		$subject = sprintf( __( 'A gift card for you from %s', 'latepoint-plus' ), $site );
+
+		return (bool) wp_mail( $to, $subject, implode( "\n", array_merge( $lines, self::card_details( $gift_card, $purchase ) ) ) );
+	}
+
+	/**
+	 * Receipt for the buyer, then the card for the recipient (now, or on the chosen day).
+	 */
+	private static function send_emails( $purchase, $gift_card ) {
+		$site         = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
 		$to_recipient = is_email( $purchase->recipient_email );
+		$scheduled    = $to_recipient && self::is_in_future( $purchase->deliver_on );
 
 		/* translators: %s: site name */
 		$subject = sprintf( __( 'Your gift card from %s', 'latepoint-plus' ), $site );
-		$intro   = $to_recipient
+		if ( $scheduled ) {
+			$intro = sprintf(
+				/* translators: 1: recipient email, 2: date */
+				__( 'Thank you for your purchase. We will email this gift card to %1$s on %2$s.', 'latepoint-plus' ),
+				$purchase->recipient_email,
+				date_i18n( get_option( 'date_format' ), strtotime( $purchase->deliver_on ) )
+			);
+		} elseif ( $to_recipient ) {
 			/* translators: %s: recipient email */
-			? sprintf( __( 'Thank you for your purchase. We have also emailed this gift card to %s.', 'latepoint-plus' ), $purchase->recipient_email )
-			: __( 'Thank you for your purchase.', 'latepoint-plus' );
-		wp_mail( $purchase->buyer_email, $subject, implode( "\n", array_merge( array( $intro, '' ), $details ) ) );
+			$intro = sprintf( __( 'Thank you for your purchase. We have also emailed this gift card to %s.', 'latepoint-plus' ), $purchase->recipient_email );
+		} else {
+			$intro = __( 'Thank you for your purchase.', 'latepoint-plus' );
+		}
+		wp_mail( $purchase->buyer_email, $subject, implode( "\n", array_merge( array( $intro, '' ), self::card_details( $gift_card, $purchase ) ) ) );
 
-		if ( $to_recipient ) {
-			/* translators: 1: buyer name, 2: site name */
-			$lines = array( sprintf( __( '%1$s has sent you a gift card for %2$s.', 'latepoint-plus' ), $purchase->buyer_name, $site ), '' );
-			if ( $purchase->message ) {
-				$lines[] = $purchase->message;
-				$lines[] = '';
+		if ( $to_recipient && ! $scheduled ) {
+			self::deliver_to_recipient( $purchase, $gift_card );
+		}
+	}
+
+	/**
+	 * Send the card to the recipient exactly once.
+	 */
+	private static function deliver_to_recipient( $purchase, $gift_card ) {
+		global $wpdb;
+
+		$claimed = $wpdb->query(
+			$wpdb->prepare(
+				'UPDATE ' . LATEPOINT_TABLE_GIFT_CARD_PURCHASES . ' SET delivered_at = %s WHERE id = %d AND delivered_at IS NULL', // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+				gmdate( 'Y-m-d H:i:s' ),
+				$purchase->id
+			)
+		);
+		if ( 1 !== (int) $claimed ) {
+			return;
+		}
+		if ( ! self::email_card( $gift_card, $purchase->recipient_email, $purchase->buyer_name, $purchase->message, $purchase ) ) {
+			// Let the next hourly run try again.
+			$wpdb->update( LATEPOINT_TABLE_GIFT_CARD_PURCHASES, array( 'delivered_at' => null ), array( 'id' => $purchase->id ) );
+		}
+	}
+
+	/**
+	 * Hourly: send the cards whose delivery day has come.
+	 */
+	public static function deliver_scheduled() {
+		global $wpdb;
+		$table = LATEPOINT_TABLE_GIFT_CARD_PURCHASES;
+
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT id FROM {$table} WHERE status = 'issued' AND gift_card_id > 0 AND delivered_at IS NULL AND deliver_on IS NOT NULL AND deliver_on <= %s AND recipient_email <> '' LIMIT 50", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				wp_date( 'Y-m-d' )
+			)
+		);
+		foreach ( (array) $rows as $row ) {
+			$purchase  = new OsGiftCardPurchaseModel( $row->id );
+			$gift_card = new OsGiftCardModel( $purchase->gift_card_id );
+			if ( $purchase->id && $gift_card->id && is_email( $purchase->recipient_email ) ) {
+				self::deliver_to_recipient( $purchase, $gift_card );
 			}
-			/* translators: %s: site name */
-			wp_mail( $purchase->recipient_email, sprintf( __( 'A gift card for you from %s', 'latepoint-plus' ), $site ), implode( "\n", array_merge( $lines, $details ) ) );
+		}
+	}
+
+	/**
+	 * An empty date is fine (send straight away). Otherwise today up to a year ahead.
+	 */
+	public static function is_valid_delivery_date( $date ) {
+		if ( '' === $date || null === $date ) {
+			return true;
+		}
+		$parsed = DateTime::createFromFormat( '!Y-m-d', (string) $date );
+		if ( ! $parsed || $parsed->format( 'Y-m-d' ) !== $date ) {
+			return false;
+		}
+		return $date >= wp_date( 'Y-m-d' ) && $date <= wp_date( 'Y-m-d', time() + 366 * DAY_IN_SECONDS );
+	}
+
+	/**
+	 * Is this Y-m-d date after today on the site's calendar?
+	 */
+	public static function is_in_future( $date ) {
+		return ! empty( $date ) && '0000-00-00' !== $date && $date > wp_date( 'Y-m-d' );
+	}
+
+	/**
+	 * Resend a card. Sales go to the recipient (or the buyer when there is none);
+	 * other cards go to the address given.
+	 *
+	 * @param OsGiftCardModel $gift_card Card.
+	 * @param string          $to        Address; empty picks the sale's recipient or buyer.
+	 * @return bool|WP_Error
+	 */
+	public static function resend_card( $gift_card, $to = '' ) {
+		$purchase = self::find_purchase( 'gift_card_id', $gift_card->id );
+		if ( '' === trim( (string) $to ) && $purchase ) {
+			$to = is_email( $purchase->recipient_email ) ? $purchase->recipient_email : $purchase->buyer_email;
+		}
+		if ( ! is_email( $to ) ) {
+			return new WP_Error( 'lpgc_resend', __( 'Please enter a valid email address.', 'latepoint-plus' ) );
+		}
+		if ( ! $gift_card->is_valid() ) {
+			return new WP_Error( 'lpgc_resend', __( 'This gift card can no longer be used, so it was not sent.', 'latepoint-plus' ) );
+		}
+		$sent = self::email_card(
+			$gift_card,
+			$to,
+			$purchase ? $purchase->buyer_name : '',
+			$purchase ? $purchase->message : '',
+			$purchase
+		);
+
+		return $sent ? true : new WP_Error( 'lpgc_resend', __( 'The email could not be sent.', 'latepoint-plus' ) );
+	}
+
+	/**
+	 * Days before expiry at which the reminder goes out (0 = off).
+	 */
+	public static function get_reminder_days() {
+		return max( 0, min( 365, intval( get_option( 'latepoint_plus_gift_cards_reminder_days', 14 ) ) ) );
+	}
+
+	/**
+	 * Hourly: remind the holder of a card that is about to expire with money still on it.
+	 * Each card is reminded once.
+	 */
+	public static function send_expiry_reminders() {
+		global $wpdb;
+		$days = self::get_reminder_days();
+		if ( $days < 1 ) {
+			return;
+		}
+		$table = LATEPOINT_TABLE_GIFT_CARDS;
+
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT id FROM {$table} WHERE kind = 'gift' AND status = %s AND current_balance > 0 AND reminded_at IS NULL AND expires_at IS NOT NULL AND expires_at >= %s AND expires_at <= %s LIMIT 50", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				LATEPOINT_GIFT_CARD_STATUS_ACTIVE,
+				wp_date( 'Y-m-d' ),
+				wp_date( 'Y-m-d', time() + $days * DAY_IN_SECONDS )
+			)
+		);
+
+		foreach ( (array) $rows as $row ) {
+			$gift_card = new OsGiftCardModel( $row->id );
+			if ( ! $gift_card->id ) {
+				continue;
+			}
+			$to       = '';
+			$purchase = self::find_purchase( 'gift_card_id', $gift_card->id );
+			if ( $purchase ) {
+				$to = is_email( $purchase->recipient_email ) ? $purchase->recipient_email : $purchase->buyer_email;
+			}
+			if ( ! is_email( $to ) && $gift_card->customer_id ) {
+				$customer = $gift_card->get_customer();
+				$to       = $customer && $customer->id ? $customer->email : '';
+			}
+
+			// Claim it before sending, so two overlapping runs cannot send it twice.
+			$claimed = $wpdb->query(
+				$wpdb->prepare(
+					"UPDATE {$table} SET reminded_at = %s WHERE id = %d AND reminded_at IS NULL", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					gmdate( 'Y-m-d H:i:s' ),
+					$gift_card->id
+				)
+			);
+			if ( 1 !== (int) $claimed || ! is_email( $to ) ) {
+				continue;
+			}
+
+			$site    = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
+			$balance = html_entity_decode( OsMoneyHelper::format_price( $gift_card->current_balance, true, false ), ENT_QUOTES, 'UTF-8' );
+			$lines   = array(
+				sprintf(
+					/* translators: 1: balance, 2: date */
+					__( 'Your gift card still has %1$s on it and expires on %2$s.', 'latepoint-plus' ),
+					$balance,
+					date_i18n( get_option( 'date_format' ), strtotime( $gift_card->expires_at ) )
+				),
+				'',
+			);
+			wp_mail(
+				$to,
+				/* translators: %s: site name */
+				sprintf( __( 'Your gift card from %s expires soon', 'latepoint-plus' ), $site ),
+				implode( "\n", array_merge( $lines, self::card_details( $gift_card, $purchase ) ) )
+			);
 		}
 	}
 
@@ -238,11 +470,25 @@ class OsGiftCardSalesHelper {
 	 * Create the customer, order, invoice and sale record.
 	 *
 	 * @param OsGiftCardOfferModel $offer Offer.
-	 * @param array                $data  Clean buyer details.
+	 * @param array                $data  Clean buyer details. 'amount' is read for offers where the buyer picks it.
 	 * @return OsInvoiceModel|WP_Error
 	 */
 	public static function create_sale( $offer, $data ) {
 		$failed = new WP_Error( 'lpgc_sale', __( 'We could not start your order. Please try again.', 'latepoint-plus' ) );
+
+		// What is charged and what the card holds. For a buyer-chosen amount both come from the amount
+		// the buyer typed (checked against the offer here, never trusted from the form).
+		if ( $offer->is_custom() ) {
+			$amount = $offer->validate_amount( isset( $data['amount'] ) ? $data['amount'] : '' );
+			if ( is_wp_error( $amount ) ) {
+				return $amount;
+			}
+			$sale_price = $amount;
+			$sale_value = $offer->value_for_amount( $amount );
+		} else {
+			$sale_price = round( floatval( $offer->price ), 2 );
+			$sale_value = round( floatval( $offer->value ), 2 );
+		}
 
 		$customers = new OsCustomerModel();
 		$customer  = $customers->where( array( 'email' => $data['buyer_email'] ) )->set_limit( 1 )->get_results_as_models();
@@ -256,7 +502,7 @@ class OsGiftCardSalesHelper {
 			}
 		}
 
-		$price = OsMoneyHelper::pad_to_db_format( $offer->price );
+		$price = OsMoneyHelper::pad_to_db_format( $sale_price );
 
 		$order                       = new OsOrderModel();
 		$order->customer_id          = $customer->id;
@@ -316,9 +562,11 @@ class OsGiftCardSalesHelper {
 		$purchase->recipient_name  = $data['recipient_name'];
 		$purchase->recipient_email = $data['recipient_email'];
 		$purchase->message         = $data['message'];
-		$purchase->price           = $offer->price;
-		$purchase->value           = $offer->value;
+		$purchase->deliver_on      = ! empty( $data['deliver_on'] ) ? $data['deliver_on'] : null;
+		$purchase->price           = $sale_price;
+		$purchase->value           = $sale_value;
 		$purchase->valid_days      = $offer->valid_days;
+		$purchase->service_ids     = OsGiftCardsHelper::service_ids_to_string( $offer->service_ids );
 		$purchase->status          = 'pending';
 		if ( ! $purchase->save() ) {
 			return $failed;
@@ -415,7 +663,7 @@ class OsGiftCardSalesHelper {
 			return;
 		}
 		printf(
-			'<div class="lpgc-view-card" style="margin-top:20px"><a href="%s" class="latepoint-btn latepoint-btn-primary latepoint-btn-block"><span>%s</span></a></div>',
+			'<div class="lpgc-view-card os-mt-2"><a href="%s" class="latepoint-btn latepoint-btn-primary latepoint-btn-block"><span>%s</span></a></div>',
 			esc_url( $purchase->get_card_url() ),
 			esc_html__( 'View your gift card', 'latepoint-plus' )
 		);
@@ -445,7 +693,7 @@ class OsGiftCardSalesHelper {
 			exit;
 		}
 
-		$fields = array( 'first_name', 'last_name', 'buyer_email', 'recipient_name', 'recipient_email', 'message' );
+		$fields = array( 'first_name', 'last_name', 'buyer_email', 'recipient_name', 'recipient_email', 'message', 'deliver_on', 'amount' );
 		$data   = array_fill_keys( $fields, '' );
 		$error  = '';
 
@@ -463,10 +711,14 @@ class OsGiftCardSalesHelper {
 
 			if ( ! isset( $_POST['_wpnonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ) ), 'lpgc_buy_' . $offer->id ) || ! empty( $_POST['website'] ) ) {
 				$error = __( 'Your session expired. Please try again.', 'latepoint-plus' );
+			} elseif ( $offer->is_custom() && is_wp_error( $amount_check = $offer->validate_amount( $data['amount'] ) ) ) {
+				$error = $amount_check->get_error_message();
 			} elseif ( '' === $data['first_name'] || '' === $data['last_name'] || ! is_email( $data['buyer_email'] ) ) {
 				$error = __( 'Please enter your name and a valid email address.', 'latepoint-plus' );
 			} elseif ( '' !== $data['recipient_email'] && ! is_email( $data['recipient_email'] ) ) {
 				$error = __( 'The recipient email address is not valid.', 'latepoint-plus' );
+			} elseif ( ! self::is_valid_delivery_date( $data['deliver_on'] ) ) {
+				$error = __( 'Please choose a delivery date from today up to one year ahead.', 'latepoint-plus' );
 			} elseif ( $count >= 8 ) {
 				$error = __( 'Too many attempts. Please try again in 15 minutes.', 'latepoint-plus' );
 			} else {
@@ -486,6 +738,18 @@ class OsGiftCardSalesHelper {
 	}
 
 	private static function render_page( $offer, $data, $error ) {
+		header( 'X-Robots-Tag: noindex, nofollow' );
+
+		// Extra styles for the box, loaded by LatePoint's clean layout together with its own.
+		wp_register_style( 'latepoint-plus-gift-cards-buy-box', LATEPOINT_PLUS_PLUGIN_URL . 'public/gift-cards/css/gift-cards-buy-box.css', array(), LATEPOINT_PLUS_VERSION );
+		add_filter(
+			'latepoint_clean_layout_css_files',
+			function ( $files ) {
+				$files[] = 'latepoint-plus-gift-cards-buy-box';
+				return $files;
+			}
+		);
+		$data = array_merge( array_fill_keys( array( 'first_name', 'last_name', 'buyer_email', 'recipient_name', 'recipient_email', 'message', 'deliver_on', 'amount' ), '' ), (array) $data );
 		include LATEPOINT_GIFT_CARDS_MODULE_PATH . 'views/gift_card_offers/public_buy.php';
 	}
 }

@@ -8,6 +8,12 @@
 
     var sessionIndex = 0;
 
+    // Strings come from PHP (translated); the English text is only a fallback.
+    var i18n = (window.lp_courses_admin && window.lp_courses_admin.i18n) || {};
+    function t(key, fallback) {
+        return i18n[key] || fallback;
+    }
+
     /**
      * Format minutes from midnight to HH:MM
      */
@@ -69,7 +75,7 @@
             '  <span class="lp-session-time">' + formattedTime + '</span>' +
             '  <span class="lp-session-duration">' + duration + ' min</span>' +
             '</div>' +
-            '<a href="#" class="lp-remove-session-btn" title="Remove">' +
+            '<a href="#" class="lp-remove-session-btn" title="' + t('remove', 'Remove') + '">' +
             '  <i class="latepoint-icon latepoint-icon-x"></i>' +
             '</a>' +
             '</div>';
@@ -93,7 +99,7 @@
             $('#lp-clear-sessions-btn').hide();
             $('#lp-sessions-container').html(
                 '<div class="lp-empty-sessions" id="lp-empty-sessions">' +
-                '<p style="color:#999; text-align:center; padding:20px;">No sessions added yet. Use Quick Fill or add manually.</p>' +
+                '<p class="lp-empty-note">' + $('<span>').text(t('noSessions', 'No sessions added yet. Use Quick Fill or add manually.')).html() + '</p>' +
                 '</div>'
             );
         }
@@ -142,9 +148,9 @@
 
         if (weekdays.length === 0) {
             if (typeof latepoint_add_notification === 'function') {
-                latepoint_add_notification('Please select at least one weekday', 'error');
+                latepoint_add_notification(t('selectWeekday', 'Please select at least one weekday'), 'error');
             } else {
-                alert('Please select at least one weekday');
+                alert(t('selectWeekday', 'Please select at least one weekday'));
             }
             return;
         }
@@ -192,7 +198,7 @@
                         latepoint_add_notification(msg, 'success');
                     }
                 } else {
-                    var errMsg = response.message || 'Error generating sessions';
+                    var errMsg = response.message || t('generateError', 'Error generating sessions');
                     if (typeof latepoint_add_notification === 'function') {
                         latepoint_add_notification(errMsg, 'error');
                     } else {
@@ -203,7 +209,7 @@
             error: function () {
                 $btn.removeClass('os-loading');
                 if (typeof latepoint_add_notification === 'function') {
-                    latepoint_add_notification('Error generating sessions', 'error');
+                    latepoint_add_notification(t('generateError', 'Error generating sessions'), 'error');
                 }
             }
         });
@@ -219,9 +225,9 @@
 
         if (!date) {
             if (typeof latepoint_add_notification === 'function') {
-                latepoint_add_notification('Please select a date', 'error');
+                latepoint_add_notification(t('selectDate', 'Please select a date'), 'error');
             } else {
-                alert('Please select a date');
+                alert(t('selectDate', 'Please select a date'));
             }
             return;
         }
@@ -243,7 +249,7 @@
     $(document).on('click', '#lp-clear-sessions-btn', function (e) {
         e.preventDefault();
         e.stopPropagation();
-        if (confirm('Remove all sessions?')) {
+        if (confirm(t('removeAll', 'Remove all sessions?'))) {
             $('#lp-sessions-container .lp-session-row').remove();
             updateSessionCount();
         }
@@ -258,8 +264,8 @@
 
         // Open WordPress media frame
         var frame = wp.media({
-            title: 'Select Course Material',
-            button: { text: 'Add Material' },
+            title: t('selectMaterial', 'Select Course Material'),
+            button: { text: t('addMaterial', 'Add Material') },
             multiple: true
         });
 
@@ -269,16 +275,18 @@
                 var name = attachment.title || attachment.filename;
                 var url = attachment.url;
                 var type = attachment.subtype || attachment.type || '';
-                var html = '<div class="lp-material-row" style="display:flex; align-items:center; gap:8px; padding:8px 12px; background:#fff; border:1px solid #e8ecf1; border-radius:8px; margin-bottom:6px;">' +
-                    '<i class="latepoint-icon latepoint-icon-file-text"></i>' +
-                    '<span style="flex:1; font-size:13px;">' + $('<span>').text(name).html() + '</span>' +
-                    '<input type="hidden" name="course_materials[' + materialIndex + '][name]" value="' + $('<span>').text(name).html() + '">' +
-                    '<input type="hidden" name="course_materials[' + materialIndex + '][url]" value="' + $('<span>').text(url).html() + '">' +
-                    '<input type="hidden" name="course_materials[' + materialIndex + '][type]" value="' + $('<span>').text(type).html() + '">' +
-                    '<a href="#" class="lp-remove-material-btn" style="color:#e53935; font-size:16px;">' +
-                    '<i class="latepoint-icon latepoint-icon-x"></i></a>' +
-                    '</div>';
-                $('#lp-materials-list').append(html);
+                var $row = $('<div class="lp-material-row lp-row-item"></div>');
+                $row.append('<i class="latepoint-icon latepoint-icon-file-text"></i>');
+                $row.append($('<span class="lp-row-item-name"></span>').text(name));
+                $.each({ name: name, url: url, type: type }, function (key, value) {
+                    $row.append($('<input type="hidden">')
+                        .attr('name', 'course_materials[' + materialIndex + '][' + key + ']')
+                        .val(value));
+                });
+                $row.append($('<a href="#" class="lp-remove-material-btn"></a>')
+                    .attr('title', t('remove', 'Remove'))
+                    .append('<i class="latepoint-icon latepoint-icon-x"></i>'));
+                $('#lp-materials-list').append($row);
                 materialIndex++;
             });
         });
@@ -321,7 +329,7 @@
         e.preventDefault();
         e.stopPropagation();
 
-        if (!confirm('Un-enroll this customer from the course?')) return;
+        if (!confirm(t('unenrollConfirm', 'Un-enroll this customer from the course?'))) return;
 
         var $btn = $(this);
         var $row = $btn.closest('.lp-attendee-row');
@@ -348,9 +356,9 @@
             dataType: 'json',
             success: function (response) {
                 if (response && response.status === 'success') {
-                    $row.css({ opacity: 0.4 });
+                    $row.addClass('is-inactive');
                     $row.find('.lp-unenroll-btn').remove();
-                    $row.find('span[style*="e8f5e9"]').css({ background: '#fce4ec', color: '#c62828' }).text('Cancelled');
+                    $row.find('.lp-status-chip-success').removeClass('lp-status-chip-success').addClass('lp-status-chip-danger').text(t('cancelled', 'Cancelled'));
                     if (typeof latepoint_add_notification === 'function') {
                         latepoint_add_notification(response.message, 'success');
                     }

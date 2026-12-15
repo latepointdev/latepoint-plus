@@ -95,7 +95,7 @@ $sessions = isset($sessions) ? $sessions : [];
                 <div class="os-col-6">
                     <div class="os-form-group">
                         <label>&nbsp;</label>
-                        <p style="margin:0; padding:8px 0; color:#888; font-size:12px;">
+                        <p class="lp-hint">
                             <?php esc_html_e('Set a fixed price for the entire course', 'latepoint-plus'); ?>
                         </p>
                     </div>
@@ -105,7 +105,7 @@ $sessions = isset($sessions) ? $sessions : [];
                 style="<?php echo ($course->pricing_type !== 'per_session') ? 'display:none;' : ''; ?>">
                 <div class="os-col-12">
                     <div class="os-form-group">
-                        <p style="margin:0; padding:8px 0; color:#888; font-size:12px;">
+                        <p class="lp-hint">
                             <i class="latepoint-icon latepoint-icon-info"></i>
                             <?php esc_html_e('Price will be calculated as: number of sessions × service price', 'latepoint-plus'); ?>
                         </p>
@@ -114,16 +114,15 @@ $sessions = isset($sessions) ? $sessions : [];
             </div>
 
             <!-- ===== SESSIONS ===== -->
-            <div class="os-form-sub-header" style="margin-top:25px;">
+            <div class="os-form-sub-header lp-section-gap">
                 <h3><?php esc_html_e('Sessions', 'latepoint-plus'); ?></h3>
             </div>
 
             <?php if ($is_new): ?>
                 <!-- Quick Fill (New courses only) -->
-                <div class="lp-quick-fill-w"
-                    style="background:#f8f9fa; border-radius:8px; padding:15px; margin-bottom:15px;">
-                    <h4 style="margin:0 0 5px; font-size:14px;"><?php esc_html_e('Quick Fill', 'latepoint-plus'); ?></h4>
-                    <p style="margin:0 0 12px; font-size:12px; color:#888;">
+                <div class="lp-quick-fill-w lp-panel">
+                    <h4 class="lp-panel-title"><?php esc_html_e('Quick Fill', 'latepoint-plus'); ?></h4>
+                    <p class="lp-hint lp-hint-block">
                         <?php esc_html_e('Generate sessions by selecting weekdays. Holidays are skipped.', 'latepoint-plus'); ?>
                     </p>
 
@@ -178,9 +177,8 @@ $sessions = isset($sessions) ? $sessions : [];
             <?php endif; /* $is_new Quick Fill */ ?>
 
             <!-- Manual Add -->
-            <div class="lp-manual-add-w"
-                style="background:#f8f9fa; border-radius:8px; padding:15px; margin-bottom:15px;">
-                <h4 style="margin:0 0 10px; font-size:14px;">
+            <div class="lp-manual-add-w lp-panel">
+                <h4 class="lp-panel-title">
                     <?php esc_html_e('Add Session Manually', 'latepoint-plus'); ?></h4>
                 <div class="os-row">
                     <div class="os-col-4">
@@ -204,8 +202,8 @@ $sessions = isset($sessions) ? $sessions : [];
 
             <!-- Sessions List -->
             <div class="lp-sessions-list-w">
-                <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
-                    <h4 style="margin:0; font-size:14px;"><?php esc_html_e('Session Schedule', 'latepoint-plus'); ?>
+                <div class="lp-sessions-head">
+                    <h4 class="lp-panel-title lp-panel-title-flat"><?php esc_html_e('Session Schedule', 'latepoint-plus'); ?>
                         (<span id="lp-session-count"><?php echo count($sessions); ?></span>)</h4>
                     <a href="#" class="latepoint-btn latepoint-btn-danger latepoint-btn-sm" id="lp-clear-sessions-btn"
                         style="<?php echo empty($sessions) ? 'display:none;' : ''; ?>">
@@ -215,7 +213,7 @@ $sessions = isset($sessions) ? $sessions : [];
                 <div id="lp-sessions-container">
                     <?php if (empty($sessions)): ?>
                         <div class="lp-empty-sessions" id="lp-empty-sessions">
-                            <p style="color:#999; text-align:center; padding:20px;">
+                            <p class="lp-empty-note">
                                 <?php esc_html_e('No sessions added yet. Use Quick Fill or add manually.', 'latepoint-plus'); ?>
                             </p>
                         </div>
@@ -245,13 +243,12 @@ $sessions = isset($sessions) ? $sessions : [];
             </div>
 
             <!-- ===== MATERIALS ===== -->
-            <div class="os-form-sub-header" style="margin-top:25px;">
+            <div class="os-form-sub-header lp-section-gap">
                 <h3><?php esc_html_e('Course Materials', 'latepoint-plus'); ?></h3>
             </div>
 
-            <div class="lp-materials-w"
-                style="background:#f8f9fa; border-radius:8px; padding:15px; margin-bottom:15px;">
-                <p style="margin:0 0 12px; font-size:12px; color:#888;">
+            <div class="lp-materials-w lp-panel">
+                <p class="lp-hint lp-hint-block">
                     <?php esc_html_e('Upload files for enrolled students (PDF, docs, slides, etc.)', 'latepoint-plus'); ?>
                 </p>
 
@@ -259,10 +256,9 @@ $sessions = isset($sessions) ? $sessions : [];
                     <?php
                     $materials = method_exists($course, 'get_materials_array') ? $course->get_materials_array() : [];
                     foreach ($materials as $i => $mat): ?>
-                        <div class="lp-material-row"
-                            style="display:flex; align-items:center; gap:8px; padding:8px 12px; background:#fff; border:1px solid #e8ecf1; border-radius:8px; margin-bottom:6px;">
+                        <div class="lp-material-row lp-row-item">
                             <i class="latepoint-icon latepoint-icon-file-text"></i>
-                            <span style="flex:1; font-size:13px;"><?php echo esc_html($mat['name']); ?></span>
+                            <span class="lp-row-item-name"><?php echo esc_html($mat['name']); ?></span>
                             <input type="hidden" name="course_materials[<?php echo $i; ?>][name]"
                                 value="<?php echo esc_attr($mat['name']); ?>">
                             <input type="hidden" name="course_materials[<?php echo $i; ?>][url]"
@@ -270,8 +266,7 @@ $sessions = isset($sessions) ? $sessions : [];
                             <input type="hidden" name="course_materials[<?php echo $i; ?>][type]"
                                 value="<?php echo esc_attr($mat['type'] ?? ''); ?>">
                             <a href="#" class="lp-remove-material-btn"
-                                title="<?php esc_attr_e('Remove', 'latepoint-plus'); ?>"
-                                style="color:#e53935; font-size:16px;">
+                                title="<?php esc_attr_e('Remove', 'latepoint-plus'); ?>">
                                 <i class="latepoint-icon latepoint-icon-x"></i>
                             </a>
                         </div>
@@ -286,10 +281,9 @@ $sessions = isset($sessions) ? $sessions : [];
 
             <?php if (!$is_new && !empty($enrolments)): ?>
                 <!-- ===== ATTENDEES ===== -->
-                <div class="os-form-sub-header" style="margin-top:25px;">
+                <div class="os-form-sub-header lp-section-gap">
                     <h3><?php esc_html_e('Attendees', 'latepoint-plus'); ?>
-                        <span
-                            style="background:#e8ecf1; padding:2px 10px; border-radius:12px; font-size:12px; margin-left:8px;">
+                        <span class="lp-count-chip">
                             <?php echo count(array_filter($enrolments, function ($e) {
                                 return $e->status === 'enrolled';
                             })); ?>
@@ -297,21 +291,20 @@ $sessions = isset($sessions) ? $sessions : [];
                     </h3>
                 </div>
 
-                <div id="lp-attendees-list" style="margin-bottom:15px;">
+                <div id="lp-attendees-list">
                     <?php foreach ($enrolments as $enrolment):
                         $customer = new OsCustomerModel($enrolment->customer_id);
                         if ($customer->is_new_record())
                             continue;
                         $is_active = ($enrolment->status === 'enrolled');
                         ?>
-                        <div class="lp-attendee-row" data-enrolment-id="<?php echo esc_attr($enrolment->id); ?>"
-                            style="display:flex; align-items:center; gap:10px; padding:10px 14px; background:<?php echo $is_active ? '#fff' : '#fafafa'; ?>; border:1px solid #e8ecf1; border-radius:8px; margin-bottom:6px; <?php echo !$is_active ? 'opacity:0.6;' : ''; ?>">
+                        <div class="lp-attendee-row lp-row-item<?php echo $is_active ? '' : ' is-inactive'; ?>" data-enrolment-id="<?php echo esc_attr($enrolment->id); ?>">
 
-                            <div style="flex:1;">
-                                <div style="font-weight:600; font-size:13px;">
+                            <div class="lp-attendee-main">
+                                <div class="lp-attendee-name">
                                     <?php echo esc_html($customer->full_name ?? ($customer->first_name . ' ' . $customer->last_name)); ?>
                                 </div>
-                                <div style="font-size:11px; color:#888;">
+                                <div class="lp-attendee-meta">
                                     <?php echo esc_html($customer->email ?? ''); ?>
                                     <?php if (!empty($enrolment->enrolled_at)): ?>
                                         &bull;
@@ -321,18 +314,15 @@ $sessions = isset($sessions) ? $sessions : [];
                             </div>
 
                             <?php if ($is_active): ?>
-                                <span
-                                    style="background:#e8f5e9; color:#2e7d32; padding:3px 10px; border-radius:20px; font-size:11px; font-weight:600;">
+                                <span class="lp-status-chip lp-status-chip-success">
                                     <?php esc_html_e('Enrolled', 'latepoint-plus'); ?>
                                 </span>
                                 <a href="#" class="lp-unenroll-btn latepoint-btn latepoint-btn-outline latepoint-btn-sm"
-                                    data-enrolment-id="<?php echo esc_attr($enrolment->id); ?>"
-                                    style="color:#e53935; border-color:#e53935; font-size:11px; padding:4px 10px;">
+                                    data-enrolment-id="<?php echo esc_attr($enrolment->id); ?>">
                                     <?php esc_html_e('Un-enroll', 'latepoint-plus'); ?>
                                 </a>
                             <?php else: ?>
-                                <span
-                                    style="background:#fce4ec; color:#c62828; padding:3px 10px; border-radius:20px; font-size:11px; font-weight:600;">
+                                <span class="lp-status-chip lp-status-chip-danger">
                                     <?php echo esc_html(ucfirst($enrolment->status)); ?>
                                 </span>
                             <?php endif; ?>
@@ -343,7 +333,7 @@ $sessions = isset($sessions) ? $sessions : [];
 
         </div><!-- .os-form-content -->
 
-        <div class="os-form-buttons os-flex" style="padding:15px 20px; border-top:1px solid #e8ecf1;">
+        <div class="os-form-buttons os-flex lp-form-footer">
             <button type="submit" class="latepoint-btn latepoint-btn-primary latepoint-btn-block">
                 <?php echo $is_new ? esc_html__('Create Course', 'latepoint-plus') : esc_html__('Save Course', 'latepoint-plus'); ?>
             </button>

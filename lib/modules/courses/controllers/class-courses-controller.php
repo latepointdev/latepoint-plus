@@ -52,7 +52,7 @@ if (!class_exists('OsCoursesController')):
             $this->vars['showing_from'] = $total_courses > 0 ? (($page_number - 1) * $per_page) + 1 : 0;
             $this->vars['showing_to'] = min($page_number * $per_page, $total_courses);
             $this->vars['stats'] = [
-                'all' => $total_courses,
+                'all' => (new OsCourseModel())->count(),
                 'published' => (new OsCourseModel())->where(['status' => 'published'])->count(),
                 'draft' => (new OsCourseModel())->where(['status' => 'draft'])->count(),
                 'archived' => (new OsCourseModel())->where(['status' => 'archived'])->count(),

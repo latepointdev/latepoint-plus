@@ -197,16 +197,16 @@ if (!class_exists('OsPlusCoursesFeatureHelper')):
                             </div>
                         </div>
                         <div class="lp-course-card-actions">
-                            <button type="button" class="lp-course-details-btn" data-course-id="<?php echo esc_attr($course->id); ?>">
+                            <button type="button" class="latepoint-btn latepoint-btn-outline lp-course-details-btn" data-course-id="<?php echo esc_attr($course->id); ?>">
                                 <?php _e('Details', 'latepoint-plus'); ?>
                             </button>
                             <?php if ($is_enrolled): ?>
                                 <a href="<?php echo esc_url(add_query_arg('lp_tab', 'courses', OsSettingsHelper::get_customer_dashboard_url())); ?>"
-                                    class="lp-course-cabinet-btn">
+                                    class="latepoint-btn latepoint-btn-primary lp-course-cabinet-btn">
                                     <?php _e('View Course', 'latepoint-plus'); ?>
                                 </a>
                             <?php elseif ($spots_left !== 0): ?>
-                                <button type="button" class="lp-course-enrol-btn" data-course-id="<?php echo esc_attr($course->id); ?>">
+                                <button type="button" class="latepoint-btn latepoint-btn-primary lp-course-enrol-btn" data-course-id="<?php echo esc_attr($course->id); ?>">
                                     <?php _e('Enrol', 'latepoint-plus'); ?>
                                 </button>
                             <?php endif; ?>
@@ -427,14 +427,12 @@ if (!class_exists('OsPlusCoursesFeatureHelper')):
                                 </div>
                                 <div class="os-cart-amount-row os-cart-discount-row lp-checkout-discount-row" style="display:none;">
                                     <div class="os-cart-amount-label"><?php _e('Discount', 'latepoint-plus'); ?></div>
-                                    <div class="os-cart-amount-value lp-checkout-discount-amount"
-                                        style="color:var(--colorSuccess);font-weight:700;"></div>
+                                    <div class="os-cart-amount-value lp-checkout-discount-amount"></div>
                                 </div>
                                 <div class="os-cart-amount-row os-cart-discount-row lp-checkout-gift-card-row"
                                     style="display:none;">
                                     <div class="os-cart-amount-label"><?php _e('Gift Card', 'latepoint-plus'); ?></div>
-                                    <div class="os-cart-amount-value lp-checkout-gift-card-amount"
-                                        style="color:var(--colorSuccess);font-weight:700;"></div>
+                                    <div class="os-cart-amount-value lp-checkout-gift-card-amount"></div>
                                 </div>
                             </div>
 
@@ -502,7 +500,7 @@ if (!class_exists('OsPlusCoursesFeatureHelper')):
                                                                 class="os-payment-method-label">
                                                                 <div class="os-payment-method-icon">
                                                                     <?php if (!empty($method_info['image_url'])): ?>
-                                                                        <img src="<?php echo esc_url($method_info['image_url']); ?>" alt="" style="width:24px;">
+                                                                        <img class="lp-payment-method-icon" src="<?php echo esc_url($method_info['image_url']); ?>" alt="">
                                                                     <?php else: ?>
                                                                         <i class="latepoint-icon-credit-card"></i>
                                                                     <?php endif; ?>
@@ -927,8 +925,37 @@ if (!class_exists('OsPlusCoursesFeatureHelper')):
                 ]);
             }
 
+            // Invoice, created the same way LatePoint does when it converts a cart into an order.
+            if (class_exists('OsInvoicesHelper')) {
+                OsInvoicesHelper::create_invoices_for_new_order($order);
+            }
+
             if ($verified_intent_id && class_exists('OsMetaHelper')) {
                 OsMetaHelper::save_order_meta_by_key('airwallex_payment_intent_id', $verified_intent_id, $order->id);
+            }
+
+            // Record the verified card payment as a LatePoint transaction so the order, its
+            // invoice and the reports all show it as paid.
+            if ($verified_intent_id && $final_price > 0) {
+                $transaction = new OsTransactionModel();
+                $transaction->order_id = $order->id;
+                $transaction->customer_id = $customer->id;
+                $transaction->processor = 'airwallex';
+                $transaction->payment_method = 'payment_card';
+                $transaction->payment_portion = LATEPOINT_PAYMENT_PORTION_FULL;
+                $transaction->kind = LATEPOINT_TRANSACTION_KIND_CAPTURE;
+                $transaction->amount = OsMoneyHelper::pad_to_db_format($final_price);
+                $transaction->status = LATEPOINT_TRANSACTION_STATUS_SUCCEEDED;
+                $transaction->token = $verified_intent_id;
+                if (class_exists('OsInvoicesHelper')) {
+                    $invoice = OsInvoicesHelper::get_matching_invoice_for_transaction($transaction);
+                    if (!$invoice->is_new_record()) {
+                        $transaction->invoice_id = $invoice->id;
+                    }
+                }
+                if ($transaction->save()) {
+                    do_action('latepoint_transaction_created', $transaction);
+                }
             }
 
             // Take the gift card credit through the shared, atomic path (checks balance,
@@ -954,12 +981,14 @@ if (!class_exists('OsPlusCoursesFeatureHelper')):
                 $location_id = OsLocationHelper::get_default_location_id();
             }
 
-            // If no agent specified, try to find one for the service
+            // If no agent specified, pick the first active agent connected to this service and location
             if (!$agent_id && $course->service_id) {
-                if (class_exists('OsAgentHelper') && method_exists('OsAgentHelper', 'get_agents_for_service')) {
-                    $agents = OsAgentHelper::get_agents_for_service($course->service_id, $location_id);
-                    if (!empty($agents)) {
-                        $agent_id = $agents[0]->id;
+                if (class_exists('OsAgentHelper')) {
+                    $agent_ids = OsAgentHelper::get_agent_ids_for_service_and_location($course->service_id, $location_id ?: false);
+                    if (!empty($agent_ids)) {
+                        $agent_id = (int) reset($agent_ids);
+                    } elseif (method_exists('OsAgentHelper', 'get_default_agent_id')) {
+                        $agent_id = (int) OsAgentHelper::get_default_agent_id();
                     }
                 }
             }
@@ -974,7 +1003,6 @@ if (!class_exists('OsPlusCoursesFeatureHelper')):
 
                 // Build booking
                 $booking = new OsBookingModel();
-                $booking->order_id = $order->id;
                 $booking->service_id = $course->service_id;
                 $booking->agent_id = $agent_id;
                 $booking->location_id = $location_id;
@@ -996,18 +1024,21 @@ if (!class_exists('OsPlusCoursesFeatureHelper')):
                     $booking->end_date = $session->session_date;
                 }
 
-                // Set item data
-                if (method_exists($booking, 'generate_params_for_booking_form')) {
-                    $order_item->item_data = wp_json_encode($booking->generate_params_for_booking_form());
-                } else {
-                    $order_item->item_data = '{}';
-                }
+                // Save the order item first, then the booking, then point the item at the saved
+                // booking (LatePoint reads an order item's booking through item_data['id']).
+                $order_item->item_data = wp_json_encode($booking->generate_params_for_booking_form());
 
                 if ($order_item->save()) {
                     $booking->order_item_id = $order_item->id;
                     if ($booking->save()) {
                         $bookings_created++;
-                        // Store for deferred notification — do NOT fire booking_created yet
+                        $item_data = json_decode($order_item->item_data, true);
+                        if (!is_array($item_data)) {
+                            $item_data = [];
+                        }
+                        $item_data['id'] = $booking->id;
+                        $order_item->update_attributes(['item_data' => wp_json_encode($item_data)]);
+                        // Store for deferred notification, do NOT fire booking_created yet
                         $created_bookings[] = $booking;
                     }
                 }
@@ -1020,11 +1051,6 @@ if (!class_exists('OsPlusCoursesFeatureHelper')):
                 }
                 $order->delete();
                 wp_send_json_error(['message' => __('Could not create any bookings for this course.', 'latepoint-plus')]);
-            }
-
-            // Create invoice
-            if (class_exists('OsOrdersHelper') && method_exists('OsOrdersHelper', 'maybe_create_invoice_for_order')) {
-                OsOrdersHelper::maybe_create_invoice_for_order($order);
             }
 
             // Create enrolment record
@@ -1064,14 +1090,14 @@ if (!class_exists('OsPlusCoursesFeatureHelper')):
                 do_action('latepoint_booking_created', $created_booking);
             }
 
-            // Trigger the native Custom Course Enrollment workflow logic
-            if (class_exists('OsProcessHelper') && !empty($created_bookings)) {
-                OsProcessHelper::process_events('course_enrollment_created', [
-                    'order'    => $order,
-                    'booking'  => $created_bookings[0],
-                    'customer' => $customer,
-                    'enrolment'=> $enrolment
-                ]);
+            // Run the "Course Enrolment" workflows. They use the first session's booking as their
+            // data object, so every booking, customer, agent and service variable works in them.
+            if (class_exists('OsProcessJobsHelper') && !empty($created_bookings)) {
+                OsProcessJobsHelper::create_jobs_for_event('course_enrollment_created', [[
+                    'model' => 'booking',
+                    'id' => $created_bookings[0]->id,
+                    'model_ready' => $created_bookings[0],
+                ]]);
             }
 
             wp_send_json_success([

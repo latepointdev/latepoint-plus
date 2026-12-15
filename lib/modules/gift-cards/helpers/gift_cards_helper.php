@@ -103,7 +103,7 @@ class OsGiftCardsHelper {
 			return null;
 		}
 
-		$credit = self::calculate_credit_to_apply( $validation['gift_card'], $cart->get_total() );
+		$credit = self::calculate_credit_to_apply( $validation['gift_card'], $cart->get_total(), $cart );
 		if ( $credit <= 0 ) {
 			return null;
 		}
@@ -163,12 +163,62 @@ class OsGiftCardsHelper {
 		}
 
 		$cart = OsCartsHelper::get_or_create_cart( true );
-		self::apply_gift_card_to_cart( $validation['gift_card'], $cart->uuid );
+		$card = $validation['gift_card'];
+
+		if ( $card->is_restricted() && self::eligible_amount_for_cart( $card, $cart ) <= 0 ) {
+			return array(
+				'is_valid' => false,
+				/* translators: %s: names of services */
+				'message'  => sprintf( __( 'This package is only valid for: %s. Add one of them to your booking first.', 'latepoint-plus' ), self::service_names_text( $card->get_service_ids() ) ),
+			);
+		}
+
+		self::apply_gift_card_to_cart( $card, $cart->uuid );
+
+		$message = sprintf(
+			/* translators: %s: gift card balance */
+			__( 'Gift card applied. Balance: %s', 'latepoint-plus' ),
+			$card->get_formatted_balance()
+		);
+		if ( $card->is_restricted() ) {
+			/* translators: %s: names of services */
+			$message .= ' ' . sprintf( __( 'Valid for: %s.', 'latepoint-plus' ), self::service_names_text( $card->get_service_ids() ) );
+		}
 
 		return array(
 			'is_valid' => true,
-			/* translators: %s: gift card balance */
-			'message'  => sprintf( __( 'Gift card applied. Balance: %s', 'latepoint-plus' ), $validation['gift_card']->get_formatted_balance() ),
+			'message'  => $message,
+		);
+	}
+
+	/**
+	 * Use the signed-in customer's store credit on their cart.
+	 *
+	 * @return array { is_valid, message }
+	 */
+	public static function apply_credit_to_current_cart() {
+		$customer_id = class_exists( 'OsAuthHelper' ) ? intval( OsAuthHelper::get_logged_in_customer_id() ) : 0;
+		if ( ! $customer_id ) {
+			return array(
+				'is_valid' => false,
+				'message'  => __( 'Please sign in to use your store credit.', 'latepoint-plus' ),
+			);
+		}
+		$account = OsStoreCreditHelper::get_account( $customer_id );
+		if ( ! $account || ! $account->has_balance() ) {
+			return array(
+				'is_valid' => false,
+				'message'  => __( 'You have no store credit.', 'latepoint-plus' ),
+			);
+		}
+
+		$cart = OsCartsHelper::get_or_create_cart( true );
+		self::apply_gift_card_to_cart( $account, $cart->uuid );
+
+		return array(
+			'is_valid' => true,
+			/* translators: %s: store credit balance */
+			'message'  => sprintf( __( 'Store credit applied. Balance: %s', 'latepoint-plus' ), $account->get_formatted_balance() ),
 		);
 	}
 
@@ -252,8 +302,8 @@ class OsGiftCardsHelper {
 			);
 		}
 
-		// Check expiration date.
-		if ( ! empty( $gift_card->expires_at ) ) {
+		// Check expiration date (store credit never expires).
+		if ( ! $gift_card->is_credit() && ! empty( $gift_card->expires_at ) ) {
 			if ( OsGiftCardModel::is_past_date( $gift_card->expires_at ) ) {
 				// Update status to expired.
 				$gift_card->status = LATEPOINT_GIFT_CARD_STATUS_EXPIRED;
@@ -272,6 +322,18 @@ class OsGiftCardsHelper {
 				'is_valid' => false,
 				'message'  => __( 'This gift card has no remaining balance.', 'latepoint-plus' ),
 			);
+		}
+
+		// Store credit is money the customer already holds, so it needs a signed-in customer;
+		// an email typed into the booking form is not proof of who is booking.
+		if ( $gift_card->is_credit() ) {
+			$logged_in = class_exists( 'OsAuthHelper' ) ? intval( OsAuthHelper::get_logged_in_customer_id() ) : 0;
+			if ( ! $logged_in || intval( $gift_card->customer_id ) !== $logged_in ) {
+				return array(
+					'is_valid' => false,
+					'message'  => __( 'Please sign in to use your store credit.', 'latepoint-plus' ),
+				);
+			}
 		}
 
 		// A card assigned to a customer can only be used by that customer.
@@ -389,12 +451,107 @@ class OsGiftCardsHelper {
 	 * @param float           $total     Cart/order total.
 	 * @return float Amount to apply (cannot exceed balance or total).
 	 */
-	public static function calculate_credit_to_apply( $gift_card, $total ) {
+	public static function calculate_credit_to_apply( $gift_card, $total, $cart = null ) {
 		$balance = floatval( $gift_card->current_balance );
 		$total = floatval( $total );
 
+		// A package only pays for the services it is limited to.
+		if ( $cart && $gift_card->is_restricted() ) {
+			$total = min( $total, self::eligible_amount_for_cart( $gift_card, $cart ) );
+		}
+
 		// Apply the lesser of balance or total.
-		return min( $balance, $total );
+		return (float) max( 0.0, min( $balance, $total ) );
+	}
+
+	/**
+	 * Turn "3, 7,x,3" (or an array) into a clean list of service ids.
+	 *
+	 * @param string|array $raw Raw value.
+	 * @return int[]
+	 */
+	public static function parse_service_ids( $raw ) {
+		if ( is_string( $raw ) ) {
+			$raw = preg_split( '/[\s,;]+/', $raw );
+		}
+		if ( ! is_array( $raw ) ) {
+			return array();
+		}
+		$ids = array();
+		foreach ( $raw as $id ) {
+			$id = (int) $id;
+			if ( $id > 0 ) {
+				$ids[ $id ] = $id;
+			}
+		}
+		return array_values( $ids );
+	}
+
+	/**
+	 * Comma list for the database column.
+	 *
+	 * @param string|array $raw Raw value.
+	 * @return string
+	 */
+	public static function service_ids_to_string( $raw ) {
+		return substr( implode( ',', self::parse_service_ids( $raw ) ), 0, 255 );
+	}
+
+	/**
+	 * How much of the cart a package may pay for: the booking lines for its services.
+	 *
+	 * @param OsGiftCardModel $gift_card Card.
+	 * @param object          $cart      Cart.
+	 * @return float
+	 */
+	public static function eligible_amount_for_cart( $gift_card, $cart ) {
+		$allowed = $gift_card->get_service_ids();
+		if ( ! $allowed || ! $cart || ! method_exists( $cart, 'get_items' ) ) {
+			return 0.0;
+		}
+
+		$sum = 0.0;
+		foreach ( $cart->get_items() as $item ) {
+			if ( ! $item->is_booking() ) {
+				continue;
+			}
+			$data = json_decode( (string) $item->item_data, true );
+			if ( is_array( $data ) && isset( $data['service_id'] ) && in_array( (int) $data['service_id'], $allowed, true ) ) {
+				$sum += max( 0, floatval( $item->get_total() ) );
+			}
+		}
+		return round( $sum, 4 );
+	}
+
+	/**
+	 * Services as select options for the "only valid for" fields.
+	 *
+	 * @return array
+	 */
+	public static function service_options() {
+		$options  = array();
+		$services = new OsServiceModel();
+		foreach ( $services->order_by( 'name asc' )->get_results_as_models() as $service ) {
+			$options[] = array( 'value' => $service->id, 'label' => $service->name );
+		}
+		return $options;
+	}
+
+	/**
+	 * Readable list of the services a card is limited to ("" for any service).
+	 *
+	 * @param int[] $ids Service ids.
+	 * @return string
+	 */
+	public static function service_names_text( $ids ) {
+		$names = array();
+		foreach ( self::parse_service_ids( $ids ) as $id ) {
+			$service = new OsServiceModel( $id );
+			if ( ! empty( $service->id ) ) {
+				$names[] = $service->name;
+			}
+		}
+		return implode( ', ', $names );
 	}
 
 	/**
@@ -500,11 +657,13 @@ class OsGiftCardsHelper {
 	 */
 	public static function get_active_gift_cards_count() {
 		$gift_card = new OsGiftCardModel();
-		return $gift_card->where( array( 'status' => LATEPOINT_GIFT_CARD_STATUS_ACTIVE ) )->count();
+		return $gift_card->where( array( 'status' => LATEPOINT_GIFT_CARD_STATUS_ACTIVE, 'kind' => 'gift' ) )->count();
 	}
 
 	/**
-	 * Get total gift card balance (all active cards).
+	 * Money still owed on gift cards: active cards that have not passed their expiry date.
+	 * Cards that have expired but were not yet marked by the hourly job are left out, and
+	 * so is customers' store credit (see OsStoreCreditHelper::get_total_credit()).
 	 *
 	 * @return float
 	 */
@@ -513,8 +672,9 @@ class OsGiftCardsHelper {
 		$table = LATEPOINT_TABLE_GIFT_CARDS;
 
 		$total = $wpdb->get_var( $wpdb->prepare(
-			"SELECT SUM(current_balance) FROM {$table} WHERE status = %s",
-			LATEPOINT_GIFT_CARD_STATUS_ACTIVE
+			"SELECT SUM(current_balance) FROM {$table} WHERE status = %s AND kind = 'gift' AND (expires_at IS NULL OR expires_at >= %s)", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			LATEPOINT_GIFT_CARD_STATUS_ACTIVE,
+			wp_date( 'Y-m-d' )
 		) );
 
 		return floatval( $total );

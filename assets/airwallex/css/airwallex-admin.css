@@ -7,7 +7,7 @@
 }
 
 .lp-airwallex-signup-notice {
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    background: var(--latepoint-admin-brand-primary, #1d7bff);
     border-radius: 8px;
     padding: 20px;
     margin-bottom: 20px;
@@ -29,7 +29,7 @@
 
 .lp-airwallex-signup-notice .latepoint-btn {
     background: #fff;
-    color: #667eea;
+    color: var(--latepoint-admin-brand-primary, #1d7bff);
     border: none;
 }
 
@@ -48,15 +48,15 @@
 }
 
 .lp-airwallex-connection-status.success {
-    color: var(--latepoint-color-success, #2ecc71);
+    color: #2ebd6f;
 }
 
 .lp-airwallex-connection-status.error {
-    color: var(--latepoint-color-danger, #e74c3c);
+    color: #d83838;
 }
 
 .lp-airwallex-connection-status.loading {
-    color: var(--latepoint-text-color-light, #95a5a5);
+    color: #788291;
 }
 
 /* Connection Status Badge */
@@ -75,23 +75,23 @@
 }
 
 .lp-airwallex-status-badge.success {
-    background-color: #f0fdf4;
-    border: 1px solid #bbf7d0;
-    color: #166534;
+    background-color: color-mix(in srgb, #2ebd6f 12%, #fff);
+    border: 1px solid color-mix(in srgb, #2ebd6f 30%, #fff);
+    color: #1ea55b;
 }
 
 .lp-airwallex-status-badge.success i {
-    color: #22c55e;
+    color: #2ebd6f;
 }
 
 .lp-airwallex-status-badge.error {
-    background-color: #fef2f2;
-    border: 1px solid #fecaca;
-    color: #991b1b;
+    background-color: color-mix(in srgb, #d83838 10%, #fff);
+    border: 1px solid color-mix(in srgb, #d83838 30%, #fff);
+    color: #d83838;
 }
 
 .lp-airwallex-status-badge.error i {
-    color: #ef4444;
+    color: #d83838;
 }
 
 .lp-airwallex-status-badge .error-message {

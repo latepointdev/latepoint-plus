@@ -21,7 +21,7 @@ class OsGiftCardsController extends OsController {
 		parent::__construct();
 		$this->views_folder            = LATEPOINT_GIFT_CARDS_MODULE_PATH . 'views/gift_cards/';
 		$this->vars['page_header']     = OsMenuHelper::get_menu_items_by_id( 'gift_cards' );
-		$this->action_access['public'] = array_merge( $this->action_access['public'], array( 'apply', 'remove', 'check_balance_public' ) );
+		$this->action_access['public'] = array_merge( $this->action_access['public'], array( 'apply', 'apply_credit', 'remove', 'check_balance_public' ) );
 	}
 
 	/**
@@ -54,6 +54,7 @@ class OsGiftCardsController extends OsController {
 			->set_offset( ( $page_number - 1 ) * $per_page )
 			->get_results_as_models();
 		$this->vars['total_gift_cards'] = $total;
+		$this->vars['per_page']         = $per_page;
 		$this->vars['current_page']     = $page_number;
 		$this->vars['total_pages']      = (int) ceil( $total / $per_page );
 		$this->vars['filter']           = $filter;
@@ -103,7 +104,77 @@ class OsGiftCardsController extends OsController {
 		if ( ! $gift_card->save() ) {
 			$this->respond( false, $gift_card->get_error_messages() );
 		}
+
+		// Optionally email it straight away (a card sold over the counter, a goodwill gesture).
+		$email_to = isset( $input['email_to'] ) ? sanitize_email( $input['email_to'] ) : '';
+		if ( '' !== $email_to ) {
+			$message = isset( $input['email_message'] ) ? sanitize_textarea_field( $input['email_message'] ) : '';
+			$sent    = OsGiftCardSalesHelper::email_card( $gift_card, $email_to, '', mb_substr( $message, 0, 500 ) );
+			if ( ! $sent ) {
+				$this->respond( true, __( 'Gift card created, but the email could not be sent.', 'latepoint-plus' ) );
+			}
+			/* translators: %s: email address */
+			$this->respond( true, sprintf( __( 'Gift card created and emailed to %s.', 'latepoint-plus' ), $email_to ) );
+		}
 		$this->respond( true, __( 'Gift card created.', 'latepoint-plus' ) );
+	}
+
+	/**
+	 * Email a card again.
+	 */
+	public function resend() {
+		$this->check_nonce( 'lpgc_save_card' );
+		$gift_card = $this->load_or_fail();
+		$to        = isset( $this->params['email_to'] ) ? sanitize_email( $this->params['email_to'] ) : '';
+
+		$result = OsGiftCardSalesHelper::resend_card( $gift_card, $to );
+		if ( is_wp_error( $result ) ) {
+			$this->respond( false, $result->get_error_message() );
+		}
+		$this->respond( true, __( 'Gift card sent.', 'latepoint-plus' ) );
+	}
+
+	/**
+	 * Form: put store credit on a customer's account.
+	 */
+	public function add_credit_form() {
+		$this->format_render( 'credit_form' );
+	}
+
+	/**
+	 * Put store credit on a customer's account.
+	 */
+	public function add_credit() {
+		$this->check_nonce( 'lpgc_save_card' );
+		$customer = new OsCustomerModel( isset( $this->params['customer_id'] ) ? intval( $this->params['customer_id'] ) : 0 );
+		$amount   = round( floatval( isset( $this->params['amount'] ) ? $this->params['amount'] : 0 ), 2 );
+		$note     = isset( $this->params['note'] ) ? sanitize_text_field( $this->params['note'] ) : '';
+
+		if ( ! $customer->id ) {
+			$this->respond( false, __( 'Please choose a customer.', 'latepoint-plus' ) );
+		}
+		if ( $amount <= 0 || $amount > 100000 ) {
+			$this->respond( false, __( 'Amount must be greater than 0.', 'latepoint-plus' ) );
+		}
+
+		$notes = '' === $note ? __( 'Store credit added by admin', 'latepoint-plus' ) : $note;
+		if ( ! OsStoreCreditHelper::add_credit( $customer->id, $amount, LATEPOINT_GIFT_CARD_TRANSACTION_ADJUSTMENT, null, $notes ) ) {
+			$this->respond( false, __( 'The credit could not be added.', 'latepoint-plus' ) );
+		}
+		$this->respond( true, __( 'Store credit added.', 'latepoint-plus' ) );
+	}
+
+	/**
+	 * Reminder and cashback settings.
+	 */
+	public function save_settings() {
+		$this->check_nonce( 'lpgc_save_card' );
+		$days    = isset( $this->params['reminder_days'] ) ? intval( $this->params['reminder_days'] ) : 14;
+		$percent = isset( $this->params['cashback_percent'] ) ? round( floatval( $this->params['cashback_percent'] ), 2 ) : 0;
+
+		update_option( 'latepoint_plus_gift_cards_reminder_days', max( 0, min( 365, $days ) ), false );
+		update_option( 'latepoint_plus_cashback_percent', max( 0, min( 100, $percent ) ), false );
+		$this->respond( true, __( 'Settings saved.', 'latepoint-plus' ) );
 	}
 
 	/**
@@ -149,7 +220,9 @@ class OsGiftCardsController extends OsController {
 
 		$this->fill( $gift_card, $input );
 
-		if ( $new_balance <= 0 && LATEPOINT_GIFT_CARD_STATUS_ACTIVE === $gift_card->status ) {
+		if ( $gift_card->is_credit() ) {
+			$gift_card->status = LATEPOINT_GIFT_CARD_STATUS_ACTIVE;
+		} elseif ( $new_balance <= 0 && LATEPOINT_GIFT_CARD_STATUS_ACTIVE === $gift_card->status ) {
 			$gift_card->status = LATEPOINT_GIFT_CARD_STATUS_DEPLETED;
 		} elseif ( $new_balance > 0 && LATEPOINT_GIFT_CARD_STATUS_DEPLETED === $gift_card->status ) {
 			$gift_card->status = LATEPOINT_GIFT_CARD_STATUS_ACTIVE;
@@ -319,6 +392,14 @@ class OsGiftCardsController extends OsController {
 	}
 
 	/**
+	 * Use the signed-in customer's store credit on their cart (public).
+	 */
+	public function apply_credit() {
+		$result = OsGiftCardsHelper::apply_credit_to_current_cart();
+		$this->respond( $result['is_valid'], $result['message'] );
+	}
+
+	/**
 	 * Remove gift card from the visitor's cart (public).
 	 */
 	public function remove() {
@@ -394,6 +475,7 @@ class OsGiftCardsController extends OsController {
 		$gift_card->notes       = isset( $input['notes'] ) ? sanitize_textarea_field( $input['notes'] ) : '';
 		$gift_card->status      = isset( $statuses[ $status ] ) ? $status : LATEPOINT_GIFT_CARD_STATUS_ACTIVE;
 		$gift_card->customer_id = ! empty( $input['customer_id'] ) ? intval( $input['customer_id'] ) : null;
+		$gift_card->service_ids = OsGiftCardsHelper::service_ids_to_string( isset( $input['service_ids'] ) ? $input['service_ids'] : '' );
 		$gift_card->expires_at  = $this->clean_date( isset( $input['expires_at'] ) ? $input['expires_at'] : '' );
 	}
 

@@ -55,6 +55,10 @@ class OsGiftCardsFeatureHelper {
 		add_action( 'latepoint_order_updated', array( __CLASS__, 'on_order_updated' ), 10, 2 );
 		add_action( 'latepoint_order_will_be_deleted', array( __CLASS__, 'refund_order' ), 10, 1 );
 
+		// LatePoint's "Issue a Refund" button on a payment made with a gift card.
+		add_filter( 'latepoint_transaction_is_refund_available', array( __CLASS__, 'transaction_is_refund_available' ), 10, 2 );
+		add_filter( 'latepoint_process_refund', array( __CLASS__, 'process_refund' ), 10, 3 );
+
 		// Customer dashboard: "Gift Cards" tab listing the cards assigned to the customer.
 		add_action( 'latepoint_customer_dashboard_after_tabs', array( __CLASS__, 'add_customer_dashboard_tab' ), 10, 1 );
 		add_action( 'latepoint_customer_dashboard_after_tab_contents', array( __CLASS__, 'add_customer_dashboard_tab_content' ), 10, 1 );
@@ -131,7 +135,8 @@ class OsGiftCardsFeatureHelper {
 			'lpgcAdmin',
 			array(
 				'copied' => __( 'Copied.', 'latepoint-plus' ),
-				'failed' => __( 'Something went wrong. Please try again.', 'latepoint-plus' ),
+				'failed'    => __( 'Something went wrong. Please try again.', 'latepoint-plus' ),
+				'needEmail' => __( 'Please enter an email address.', 'latepoint-plus' ),
 			)
 		);
 	}
@@ -165,6 +170,7 @@ class OsGiftCardsFeatureHelper {
 	public static function add_localized_vars( $vars ) {
 		$vars['gift_card_apply_route']   = OsRouterHelper::build_route_name( 'gift_cards', 'apply' );
 		$vars['gift_card_remove_route']  = OsRouterHelper::build_route_name( 'gift_cards', 'remove' );
+		$vars['gift_card_credit_route']  = OsRouterHelper::build_route_name( 'gift_cards', 'apply_credit' );
 		$vars['gift_card_empty_message'] = __( 'Please enter a gift card code.', 'latepoint-plus' );
 		$vars['gift_card_error_message'] = __( 'Something went wrong. Please try again.', 'latepoint-plus' );
 
@@ -197,13 +203,28 @@ class OsGiftCardsFeatureHelper {
 						);
 						?>
 					</span>
-					<button type="button" class="lpgc-remove"><?php esc_html_e( 'Remove', 'latepoint-plus' ); ?></button>
+					<button type="button" class="latepoint-btn latepoint-btn-outline latepoint-btn-sm lpgc-remove"><?php esc_html_e( 'Remove', 'latepoint-plus' ); ?></button>
 				</div>
 			<?php else : ?>
-				<label class="lpgc-label" for="lpgc-code"><?php esc_html_e( 'Have a gift card?', 'latepoint-plus' ); ?></label>
+				<?php
+				$customer_id = class_exists( 'OsAuthHelper' ) ? intval( OsAuthHelper::get_logged_in_customer_id() ) : 0;
+				$credit      = $customer_id ? OsStoreCreditHelper::get_balance( $customer_id ) : 0;
+				if ( $credit > 0 ) :
+					?>
+					<div class="lpgc-credit-row">
+						<span>
+							<?php
+							/* translators: %s: store credit balance */
+							echo esc_html( sprintf( __( 'You have %s store credit', 'latepoint-plus' ), OsMoneyHelper::format_price( $credit, true, false ) ) );
+							?>
+						</span>
+						<button type="button" class="latepoint-btn latepoint-btn-primary latepoint-btn-sm lpgc-use-credit"><?php esc_html_e( 'Use credit', 'latepoint-plus' ); ?></button>
+					</div>
+				<?php endif; ?>
+				<div class="lpgc-label"><?php esc_html_e( 'Have a gift card?', 'latepoint-plus' ); ?></div>
 				<div class="lpgc-row">
-					<input type="text" id="lpgc-code" class="lpgc-code" autocomplete="off" autocapitalize="characters" placeholder="<?php esc_attr_e( 'Gift card code', 'latepoint-plus' ); ?>">
-					<button type="button" class="lpgc-apply"><?php esc_html_e( 'Apply', 'latepoint-plus' ); ?></button>
+					<?php echo OsFormHelper::text_field( 'lpgc_code', __( 'Gift card code', 'latepoint-plus' ), '', array( 'class' => 'lpgc-code', 'autocomplete' => 'off', 'autocapitalize' => 'characters' ) ); ?>
+					<button type="button" class="latepoint-btn latepoint-btn-primary lpgc-apply"><?php esc_html_e( 'Apply', 'latepoint-plus' ); ?></button>
 				</div>
 			<?php endif; ?>
 			<div class="lpgc-message" role="alert"></div>
@@ -395,6 +416,11 @@ class OsGiftCardsFeatureHelper {
 		$order->determine_payment_status();
 
 		do_action( 'latepoint_gift_card_payment_processed', $gift_card, $order, $amount );
+
+		// The card payment may be what completes the order, which can earn cashback.
+		if ( class_exists( 'OsStoreCreditHelper' ) ) {
+			OsStoreCreditHelper::sync_order( $order );
+		}
 	}
 
 	/**
@@ -489,6 +515,75 @@ class OsGiftCardsFeatureHelper {
 	}
 
 	/**
+	 * A payment made with a gift card can be refunded onto that card.
+	 *
+	 * @param bool               $result      Result so far.
+	 * @param OsTransactionModel $transaction Payment.
+	 * @return bool
+	 */
+	public static function transaction_is_refund_available( $result, $transaction ) {
+		if ( is_object( $transaction ) && isset( $transaction->processor ) && 'gift_card' === $transaction->processor ) {
+			return true;
+		}
+		return $result;
+	}
+
+	/**
+	 * Give the money back to the gift card that paid, and record it as a LatePoint refund.
+	 *
+	 * The credit can never exceed what the card paid on the order (net of earlier refunds),
+	 * so refunding here and cancelling the order later cannot return the same money twice.
+	 *
+	 * @param bool|OsTransactionRefundModel $transaction_refund Result so far.
+	 * @param OsTransactionModel            $transaction        Payment being refunded.
+	 * @param float                         $amount             Amount to refund.
+	 * @return bool|OsTransactionRefundModel
+	 * @throws Exception When the card cannot take the refund.
+	 */
+	public static function process_refund( $transaction_refund, $transaction, $amount = null ) {
+		if ( ! is_object( $transaction ) || 'gift_card' !== $transaction->processor ) {
+			return $transaction_refund;
+		}
+		if ( ! $transaction->can_refund() ) {
+			throw new Exception( esc_html__( 'Invalid Transaction', 'latepoint-plus' ) );
+		}
+
+		$left   = round( floatval( $transaction->amount ) - floatval( $transaction->get_total_refunded_amount() ), 4 );
+		$amount = ( null === $amount || floatval( $amount ) <= 0 ) ? $left : round( floatval( $amount ), 4 );
+		if ( $amount <= 0 || $amount > $left ) {
+			throw new Exception( esc_html__( 'Invalid Refund Amount', 'latepoint-plus' ) );
+		}
+
+		$gift_card = OsGiftCardsHelper::find_by_code( (string) $transaction->token );
+		if ( ! $gift_card || ! $gift_card->id ) {
+			throw new Exception( esc_html__( 'The gift card for this payment no longer exists.', 'latepoint-plus' ) );
+		}
+
+		$charges = OsGiftCardsHelper::get_order_charges( $transaction->order_id );
+		$net     = isset( $charges[ intval( $gift_card->id ) ] ) ? $charges[ intval( $gift_card->id ) ] : 0;
+		if ( $amount > round( $net, 4 ) ) {
+			throw new Exception( esc_html__( 'This much has already been returned to the gift card.', 'latepoint-plus' ) );
+		}
+
+		$order  = new OsOrderModel( $transaction->order_id );
+		$result = OsGiftCardsHelper::refund_to_gift_card( $gift_card, $order, $amount, $transaction->customer_id );
+		if ( empty( $result['success'] ) ) {
+			throw new Exception( esc_html( $result['message'] ) );
+		}
+
+		$transaction_refund                 = new OsTransactionRefundModel();
+		$transaction_refund->transaction_id = $transaction->id;
+		$transaction_refund->amount         = OsMoneyHelper::pad_to_db_format( $amount );
+		$transaction_refund->token          = $gift_card->code;
+		if ( ! $transaction_refund->save() ) {
+			throw new Exception( implode( ', ', $transaction_refund->get_error_messages() ) );
+		}
+		do_action( 'latepoint_transaction_refund_created', $transaction_refund );
+
+		return $transaction_refund;
+	}
+
+	/**
 	 * Name shown for gift card payments.
 	 *
 	 * @param array $methods Payment methods.
@@ -526,40 +621,45 @@ class OsGiftCardsFeatureHelper {
 		echo '<div class="latepoint-tab-content tab-content-customer-gift-cards">';
 
 		if ($gift_cards) {
-			echo '<div class="latepoint-section-heading-w"><h5 class="latepoint-section-heading">' . esc_html__('Your Gift Cards', 'latepoint-plus') . '</h5></div>';
-			echo '<div class="os-scrollable-table-w" style="overflow-x: auto; -webkit-overflow-scrolling: touch;">';
-			echo '<table class="os-table" style="width: 100%; border-collapse: collapse; text-align: left;">';
-			echo '<thead><tr>';
-			echo '<th style="padding: 12px 16px; border-bottom: 1px solid #e2e8f0; font-weight: 600; font-size: 13px; color: #64748b;">' . esc_html__('Code', 'latepoint-plus') . '</th>';
-			echo '<th style="padding: 12px 16px; border-bottom: 1px solid #e2e8f0; font-weight: 600; font-size: 13px; color: #64748b;">' . esc_html__('Balance', 'latepoint-plus') . '</th>';
-			echo '<th style="padding: 12px 16px; border-bottom: 1px solid #e2e8f0; font-weight: 600; font-size: 13px; color: #64748b;">' . esc_html__('Status', 'latepoint-plus') . '</th>';
-			echo '<th style="padding: 12px 16px; border-bottom: 1px solid #e2e8f0; font-weight: 600; font-size: 13px; color: #64748b;">' . esc_html__('Expires', 'latepoint-plus') . '</th>';
-			echo '</tr></thead>';
-			echo '<tbody>';
-
+			// Same tile the customer dashboard uses for orders, so it looks native.
+			echo '<div class="customer-orders-tiles">';
 			foreach ($gift_cards as $gc) {
-				$balance_output = OsMoneyHelper::format_price($gc->current_balance) . ' <span style="color:#94a3b8; font-size:12px;">/ ' . OsMoneyHelper::format_price($gc->initial_balance) . '</span>';
-
-				$status_class = 'status-approved';
+				$status_class = 'approved';
 				if ($gc->status === LATEPOINT_GIFT_CARD_STATUS_EXPIRED || $gc->status === LATEPOINT_GIFT_CARD_STATUS_DEPLETED) {
-					$status_class = 'status-cancelled';
+					$status_class = 'cancelled';
 				} elseif ($gc->status === LATEPOINT_GIFT_CARD_STATUS_INACTIVE) {
-					$status_class = 'status-pending';
+					$status_class = 'pending';
 				}
 
-				$status_output = '<div class="os-status ' . esc_attr($status_class) . '">' . esc_html($gc->get_nice_status()) . '</div>';
+				$is_credit = $gc->is_credit();
+				$has_expiry = !$is_credit && !empty($gc->expires_at) && $gc->expires_at !== '0000-00-00' && $gc->expires_at !== '0000-00-00 00:00:00';
+				$expires_text = $has_expiry
+					? sprintf(
+						/* translators: %s: expiry date */
+						__('Expires %s', 'latepoint-plus'),
+						date_i18n(get_option('date_format'), strtotime($gc->expires_at))
+					)
+					: __('No expiry', 'latepoint-plus');
+				if ($is_credit) {
+					$status_class = 'approved';
+				}
 
-				$expires_output = (!empty($gc->expires_at) && $gc->expires_at !== '0000-00-00' && $gc->expires_at !== '0000-00-00 00:00:00') ? esc_html(date_i18n(get_option('date_format'), strtotime($gc->expires_at))) : '<span style="color:#94a3b8;">' . esc_html__('Never', 'latepoint-plus') . '</span>';
-
-				echo '<tr>';
-				echo '<td style="padding: 16px; border-bottom: 1px solid #f1f5f9; font-family: monospace; font-size: 14px; font-weight: 600; color: #0f172a;">' . esc_html($gc->code) . '</td>';
-				echo '<td style="padding: 16px; border-bottom: 1px solid #f1f5f9; font-weight: 500; color: #0f172a;">' . $balance_output . '</td>';
-				echo '<td style="padding: 16px; border-bottom: 1px solid #f1f5f9;">' . $status_output . '</td>';
-				echo '<td style="padding: 16px; border-bottom: 1px solid #f1f5f9; font-size: 13px; color: #475569;">' . $expires_output . '</td>';
-				echo '</tr>';
+				echo '<div class="customer-order status-' . esc_attr($status_class) . '">';
+				echo '<div class="customer-order-confirmation">' . esc_html($is_credit ? __('Store credit', 'latepoint-plus') : $gc->code) . '</div>';
+				echo '<div class="customer-order-datetime">' . esc_html($is_credit ? __('Never expires', 'latepoint-plus') : $gc->get_nice_status() . ' · ' . $expires_text) . '</div>';
+				echo '<div class="lpgc-tile-balance"><span class="lpgc-tile-balance-label">' . esc_html__('Balance', 'latepoint-plus') . '</span>';
+				echo '<span class="lpgc-tile-balance-amount">' . esc_html(OsMoneyHelper::format_price($gc->current_balance)) . '</span>';
+				if (!$is_credit) {
+					echo '<span class="lpgc-tile-balance-of">' . esc_html(sprintf(
+						/* translators: %s: original gift card value */
+						__('of %s', 'latepoint-plus'),
+						OsMoneyHelper::format_price($gc->initial_balance)
+					)) . '</span>';
+				}
+				echo '</div>';
+				echo '</div>';
 			}
-
-			echo '</tbody></table></div>';
+			echo '</div>';
 		} else {
 			echo '<div class="latepoint-message-info latepoint-message">' . esc_html__('No gift cards found.', 'latepoint-plus') . '</div>';
 		}

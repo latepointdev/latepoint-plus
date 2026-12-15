@@ -21,8 +21,8 @@
     display: flex;
     align-items: center;
     padding: 12px 15px;
-    background: #f7f8fc;
-    border: 1px solid #e1e3ea;
+    background: #f5f6fa;
+    border: 1px solid #dcdad7;
     border-radius: 8px;
     cursor: pointer;
     transition: all 0.2s;
@@ -31,7 +31,7 @@
 .os-form-block.is-expanded .os-form-block-header {
     border-bottom-left-radius: 0;
     border-bottom-right-radius: 0;
-    background: #eef0f7;
+    background: #f2f3f3;
 }
 
 .os-form-block.is-disabled .os-form-block-header {
@@ -41,23 +41,23 @@
 .os-form-block-drag-handle {
     margin-right: 12px;
     cursor: grab;
-    color: #adb5bd;
+    color: #788291;
 }
 
 .os-form-block-name {
     flex: 1;
     font-weight: 600;
     font-size: 14px;
-    color: #2d3748;
+    color: #1f222b;
 }
 
 .os-form-block-type {
     padding: 4px 10px;
-    background: #e9ecef;
+    background: #dcdad7;
     border-radius: 4px;
     font-size: 12px;
     font-weight: 600;
-    color: #495057;
+    color: #41444b;
     margin-right: 12px;
 }
 
@@ -70,7 +70,7 @@
     border: none;
     padding: 4px 8px;
     cursor: pointer;
-    color: #6c757d;
+    color: #788291;
     transition: transform 0.2s;
 }
 
@@ -82,7 +82,7 @@
 .os-form-block-content {
     display: none;
     padding: 20px;
-    border: 1px solid #e1e3ea;
+    border: 1px solid #dcdad7;
     border-top: none;
     border-bottom-left-radius: 8px;
     border-bottom-right-radius: 8px;
@@ -97,7 +97,7 @@
 .os-form-block-content .sub-section-row {
     display: flex;
     padding: 15px 0;
-    border-bottom: 1px solid #f0f2f5;
+    border-bottom: 1px solid #f2f3f3;
 }
 
 .os-form-block-content .sub-section-row:last-child {
@@ -113,7 +113,7 @@
     margin: 0;
     font-size: 13px;
     font-weight: 600;
-    color: #4a5568;
+    color: #41444b;
 }
 
 .os-form-block-content .sub-section-content {
@@ -130,8 +130,8 @@
     align-items: center;
     gap: 10px;
     padding: 12px;
-    background: #f8f9fa;
-    border: 1px solid #e9ecef;
+    background: #f5f6fa;
+    border: 1px solid #dcdad7;
     border-radius: 6px;
     margin-bottom: 8px;
     flex-wrap: wrap;
@@ -144,7 +144,7 @@
 .os-form-block-condition-remove {
     background: none;
     border: none;
-    color: #dc3545;
+    color: #ef6b6b;
     cursor: pointer;
     padding: 6px;
     border-radius: 4px;
@@ -208,7 +208,7 @@
 /* ==================== Form Block Buttons ==================== */
 .os-form-block-buttons {
     padding-top: 15px;
-    border-top: 1px solid #f0f2f5;
+    border-top: 1px solid #f2f3f3;
     margin-top: 10px;
 }
 
@@ -216,8 +216,8 @@
 .os-form-blocks-placeholder {
     text-align: center;
     padding: 50px 20px;
-    background: #fafbfc;
-    border: 2px dashed #dee2e6;
+    background: #f5f6fa;
+    border: 2px dashed #dcdad7;
     border-radius: 8px;
     position: relative;
     z-index: 1;
@@ -230,7 +230,7 @@
 
 .os-form-blocks-placeholder-icon {
     font-size: 48px;
-    color: #adb5bd;
+    color: #788291;
     margin-bottom: 15px;
 }
 
@@ -239,7 +239,7 @@
 }
 
 .os-form-blocks-placeholder-text {
-    color: #6c757d;
+    color: #788291;
     font-size: 14px;
     line-height: 1.5;
 }
@@ -279,3 +279,9 @@
 .mt-2 {
     margin-top: 15px;
 }
+.lpdp-is-loading{opacity:.5;}
+.lpdp-preview-table{width:100%;max-width:520px}
+.lpdp-preview-table td{padding:8px 10px}
+.lpdp-preview-table .lpdp-num{text-align:right;white-space:nowrap}
+.lpdp-preview-table .lpdp-total td{font-weight:600;border-top:1px solid #dcdad7}
+.lpdp-preview-note{margin:8px 0 0;font-size:13px;color:#788291}

@@ -23,20 +23,21 @@ if (!class_exists('OsPlusDynamicPricingModule')):
          */
         public static function init()
         {
-            // CRITICAL: Register controller for LatePoint routing
-            add_filter('latepoint_addon_routed_controllers', array(__CLASS__, 'register_controllers'));
+            // Let managers open the pricing rules screens if the role allows editing services
+            add_filter('latepoint_capabilities_for_controllers', array(__CLASS__, 'register_capabilities'));
 
             // Register pricing hooks
             add_filter('latepoint_calculate_full_amount_for_booking', array(__CLASS__, 'apply_full_amount_modifiers'), 12, 2);
-            add_filter('latepoint_full_amount', array(__CLASS__, 'apply_full_amount_modifiers'), 12, 4);
             // Rules that apply to the service level (they were never hooked into the full amount before)
             add_filter('latepoint_full_amount_for_service', array(__CLASS__, 'apply_full_amount_modifiers_for_service'), 12, 4);
             add_filter('latepoint_deposit_amount_for_service', array(__CLASS__, 'apply_deposit_modifiers_for_service'), 12, 2);
-            add_filter('latepoint_deposit_amount', array(__CLASS__, 'apply_deposit_modifiers'), 12, 3);
 
-            // Price breakdown hooks
-            add_filter('latepoint_price_breakdown_rows', array('OsPlusDynamicPricingBookingHelper', 'price_breakdown_rows'), 12, 3);
+            // Price breakdown. LatePoint builds an order's breakdown from the cart's rows when the
+            // order is created and keeps it, so this one filter covers cart, order and invoice.
             add_filter('latepoint_cart_price_breakdown_rows', array('OsPlusDynamicPricingBookingHelper', 'price_breakdown_rows'), 12, 3);
+
+            // Optional "From" price on the service step
+            add_filter('latepoint_booking_form_display_service_price', array('OsPlusDynamicPricingPreviewHelper', 'filter_service_price'), 12, 2);
 
             // Admin menu hook - must accept 2 params
             add_filter('latepoint_side_menu', array(__CLASS__, 'add_menu_item'), 10, 2);
@@ -45,13 +46,13 @@ if (!class_exists('OsPlusDynamicPricingModule')):
             add_action('latepoint_plus_enqueue_admin_assets', array(__CLASS__, 'enqueue_admin_assets'));
         }
 
-        /**
-         * Register controllers for LatePoint routing
-         */
-        public static function register_controllers($controllers)
+        public static function register_capabilities($capabilities)
         {
-            $controllers[] = 'OsLatepointPlusDynamicPricingController';
-            return $controllers;
+            $capabilities['OsLatepointPlusDynamicPricingController'] = array(
+                'default'    => array('service__edit'),
+                'per_action' => array('index' => array('service__view')),
+            );
+            return $capabilities;
         }
 
         /**
@@ -71,19 +72,13 @@ if (!class_exists('OsPlusDynamicPricingModule')):
         }
 
         /**
-         * Apply deposit modifiers for service
+         * Apply deposit modifiers: service-level rules first, then booking-level rules.
+         * LatePoint has one deposit filter for a booking, so both levels run on it.
          */
         public static function apply_deposit_modifiers_for_service($amount, $booking)
         {
-            return OsPlusDynamicPricingMoneyHelper::calculate_deposit_amount_for_service($amount, $booking);
-        }
-
-        /**
-         * Apply deposit modifiers
-         */
-        public static function apply_deposit_modifiers($amount, $booking, $apply_coupons = null)
-        {
-            return OsPlusDynamicPricingMoneyHelper::calculate_deposit_amount($amount, $booking, $apply_coupons);
+            $amount = OsPlusDynamicPricingMoneyHelper::calculate_deposit_amount_for_service($amount, $booking);
+            return OsPlusDynamicPricingMoneyHelper::calculate_deposit_amount($amount, $booking);
         }
 
         /**

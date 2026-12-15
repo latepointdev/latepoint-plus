@@ -1,0 +1,15 @@
+<div style="font-size: 16px; margin-bottom: 20px; line-height: 1.6;">
+	Hi {{customer_full_name}},
+	<br><br>
+	Your registration for <strong>{{event_name}}</strong> is <strong>confirmed</strong>. We look forward to seeing you!
+</div>
+<h4 style="margin-bottom: 10px; margin-top: 0px; font-size: 16px; font-weight: bold;">Dates</h4>
+{{event_dates_list}}
+<h4 style="margin-bottom: 10px; margin-top: 0px; font-size: 16px; font-weight: bold;">Event Details</h4>
+<ul>
+	<li><span>Event:</span> <strong>{{event_name}}</strong></li>
+	<li><span>Location:</span> <strong>{{event_location_name}}</strong> {{event_location_address}}</li>
+	<li><span>Organizer:</span> <strong>{{event_organizer_name}}</strong></li>
+	<li><span>Registration Code:</span> <strong>{{registration_code}}</strong></li>
+	<li><span>Tickets:</span> <strong>{{ticket_count}}</strong></li>
+</ul>

@@ -84,7 +84,7 @@ $checkout_mode = OsSettingsHelper::get_settings_value('airwallex_checkout_mode',
             </div>
         </div>
 
-        <div class="os-row" style="margin-top: 15px;">
+        <div class="os-row os-mt-1">
             <div class="os-col-12">
                 <button type="button" class="latepoint-btn latepoint-btn-outline lp-airwallex-test-connection">
                     <i class="latepoint-icon latepoint-icon-refresh-cw"></i>

@@ -39,6 +39,11 @@ jQuery(function ($) {
 		apply($(this).closest('.lpgc-checkout'));
 	});
 
+	$(document).on('click', '.lpgc-use-credit', function (e) {
+		e.preventDefault();
+		request($(this).closest('.lpgc-checkout'), latepoint_helper.gift_card_credit_route, '');
+	});
+
 	$(document).on('click', '.lpgc-remove', function (e) {
 		e.preventDefault();
 		request($(this).closest('.lpgc-checkout'), latepoint_helper.gift_card_remove_route, '');

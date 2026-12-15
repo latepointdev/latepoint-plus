@@ -23,6 +23,10 @@
             // Hook into LatePoint payment processing - V5 uses latepoint:initPaymentMethod
             $(document).on('latepoint:initPaymentMethod', '.latepoint-booking-form-element', this.onInitPaymentMethod.bind(this));
 
+            // LatePoint's invoice payment form (gift cards, balances due): it asks each processor for
+            // an action to run once its payment step is shown.
+            $(document).on('latepoint:initOrderPaymentMethod', '.latepoint-transaction-payment-form', this.onInitTransactionPayment.bind(this));
+
             this.initialized = true;
         },
 
@@ -57,6 +61,75 @@
 
             // Initialize payment intent
             self.createPaymentIntent($form);
+        },
+
+        onInitTransactionPayment: function (e, data) {
+            var self = this;
+            if (!data || data.payment_processor !== 'airwallex' || typeof latepoint_add_action !== 'function') {
+                return;
+            }
+            var $form = $(e.currentTarget);
+            latepoint_add_action(data.callbacks_list, async function () {
+                await self.startTransactionPayment($form);
+            });
+        },
+
+        startTransactionPayment: function ($form) {
+            var self = this;
+            var $container = $form.find('.lp-airwallex-dropin-container');
+            if (!$container.length) {
+                throw new Error('Airwallex container not found.');
+            }
+            // The drop-in has its own Pay button.
+            $form.find('.latepoint-lightbox-footer, .clean-layout-content-footer').find('button[type="submit"]').hide();
+
+            return $.ajax({
+                url: latepoint_airwallex_params.ajax_url,
+                type: 'POST',
+                dataType: 'json',
+                data: {
+                    action: (typeof latepoint_helper !== 'undefined' && latepoint_helper.airwallex_create_intent_action) || 'latepoint_airwallex_create_intent',
+                    lp_invoice_key: $form.find('input[name="key"]').val()
+                }
+            }).then(function (response) {
+                if (!response || !response.success) {
+                    throw new Error((response && response.data && response.data.message) || 'Failed to initialize payment.');
+                }
+                // LatePoint hides the payment area while it runs these actions; mount once it is visible again
+                // so the drop-in can measure itself.
+                setTimeout(function () {
+                    self.mountDropin(response.data, $container, function () {
+                        // LatePoint checks the payment with Airwallex on the server and records it.
+                        $form.find('input[name="payment_token"]').val(response.data.payment_intent_id);
+                        $form.trigger('submit');
+                    });
+                }, 150);
+            }, function () {
+                throw new Error('Failed to connect to payment service.');
+            });
+        },
+
+        // Mount the Airwallex drop-in into a container and call onSuccess when it reports a payment.
+        mountDropin: function (intentData, $container, onSuccess) {
+            var self = this;
+            if (typeof Airwallex === 'undefined') {
+                self.showError('Airwallex SDK not loaded.');
+                return;
+            }
+            Airwallex.init({
+                env: latepoint_airwallex_params.environment === 'production' ? 'prod' : 'demo',
+                origin: window.location.origin,
+            });
+            $container.html('');
+            var dropIn = Airwallex.createElement('dropIn', {
+                intent_id: intentData.payment_intent_id,
+                client_secret: intentData.client_secret,
+            });
+            dropIn.mount($container[0]);
+            dropIn.on('success', onSuccess);
+            dropIn.on('error', function (event) {
+                self.showError(event.detail ? event.detail.message : 'Payment failed.');
+            });
         },
 
         // Inside a course checkout, tell the server which course (and codes) the payment is for.
