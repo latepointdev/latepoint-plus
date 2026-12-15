@@ -1,204 +1,73 @@
 /**
- * LatePoint Gift Cards - Admin JavaScript
- *
- * @package LatePointGiftCards
+ * Gift Cards admin screens.
  */
-
-(function($) {
-	'use strict';
-
-	/**
-	 * Gift Cards Admin Handler
-	 */
-	var LPGiftCardsAdmin = {
-		/**
-		 * Initialize
-		 */
-		init: function() {
-			this.bindEvents();
-		},
-
-		/**
-		 * Bind events
-		 */
-		bindEvents: function() {
-			// Generate code button
-			$(document).on('click', '#generate-code-btn', this.generateCode);
-
-			// Sync initial and current balance for new cards
-			$(document).on('change', '#gift_card_initial_balance', this.syncBalance);
-
-			// Bulk generate preview update
-			$(document).on('input', '#bulk_quantity, #bulk_balance', this.updateBulkPreview);
-
-			// Copy codes button
-			$(document).on('click', '#copy-codes-btn', this.copyCodes);
-		},
-
-		/**
-		 * Generate new unique code
-		 */
-		generateCode: function(e) {
-			e.preventDefault();
-
-			var $btn = $(this);
-			var $input = $('#gift_card_code');
-			var prefix = 'GC';
-
-			// Generate random 8 character code
-			var chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
-			var code = '';
-			for (var i = 0; i < 8; i++) {
-				code += chars.charAt(Math.floor(Math.random() * chars.length));
-			}
-
-			$input.val(prefix + '-' + code);
-
-			// Visual feedback
-			$btn.find('i').addClass('spin');
-			setTimeout(function() {
-				$btn.find('i').removeClass('spin');
-			}, 300);
-		},
-
-		/**
-		 * Sync current balance with initial balance for new cards
-		 */
-		syncBalance: function() {
-			var $initialBalance = $(this);
-			var $currentBalance = $('#gift_card_current_balance');
-
-			// Only sync if current balance is empty or matches initial
-			if (!$currentBalance.val() || $currentBalance.data('synced')) {
-				$currentBalance.val($initialBalance.val());
-				$currentBalance.data('synced', true);
-			}
-		},
-
-		/**
-		 * Update bulk generate preview
-		 */
-		updateBulkPreview: function() {
-			var quantity = parseInt($('#bulk_quantity').val()) || 0;
-			var balance = parseFloat($('#bulk_balance').val()) || 0;
-			var total = quantity * balance;
-
-			// Get currency symbol
-			var currencySymbol = $('.os-input-currency .currency-symbol').first().text() || '$';
-
-			$('#preview-quantity').text(quantity);
-			$('#preview-balance').text(currencySymbol + balance.toFixed(2));
-			$('#preview-total').text(currencySymbol + total.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ','));
-		},
-
-		/**
-		 * Copy codes to clipboard
-		 */
-		copyCodes: function(e) {
-			e.preventDefault();
-
-			var $textarea = $('#generated-codes');
-			$textarea.select();
-
-			try {
-				document.execCommand('copy');
-
-				var $btn = $(this);
-				var originalText = $btn.html();
-				$btn.html('<i class="latepoint-icon latepoint-icon-check"></i> Copied!');
-
-				setTimeout(function() {
-					$btn.html(originalText);
-				}, 2000);
-			} catch (err) {
-				console.error('Failed to copy codes:', err);
-			}
-		}
-	};
-
-	/**
-	 * Callback after gift card saved
-	 */
-	window.latepoint_gift_card_saved = function(response) {
-		if (response.status === 'success') {
-			// Close side panel
-			latepoint_close_side_panel();
-
-			// Reload gift cards list
-			if ($('.os-gift-cards-table-wrapper').length) {
-				latepoint_reload_main_content();
-			}
-
-			// Show success message
-			latepoint_show_message(response.message, 'success');
+jQuery(function ($) {
+	function copy(text) {
+		var done = function () { latepoint_add_notification(lpgcAdmin.copied); };
+		var fallback = function () {
+			var $area = $('<textarea>').val(text).css({ position: 'fixed', opacity: 0 }).appendTo('body');
+			$area[0].select();
+			document.execCommand('copy');
+			$area.remove();
+			done();
+		};
+		if (navigator.clipboard && window.isSecureContext) {
+			navigator.clipboard.writeText(text).then(done, fallback);
 		} else {
-			latepoint_show_message(response.message, 'error');
+			fallback();
 		}
-	};
+	}
 
-	/**
-	 * Callback after gift card deleted
-	 */
-	window.latepoint_gift_card_deleted = function(response) {
-		if (response.status === 'success') {
-			// Remove row from table
-			var $row = $('.os-gift-card-row[data-id="' + response.id + '"]');
-			$row.fadeOut(300, function() {
-				$(this).remove();
-
-				// Check if table is empty
-				if ($('.os-gift-card-row').length === 0) {
-					latepoint_reload_main_content();
-				}
-			});
-
-			latepoint_show_message(response.message, 'success');
-		} else {
-			latepoint_show_message(response.message, 'error');
-		}
-	};
-
-	/**
-	 * Callback after bulk generation
-	 */
-	window.latepoint_gift_cards_bulk_generated = function(response) {
-		if (response.status === 'success') {
-			// Hide form, show results
-			$('.os-bulk-generate-form').hide();
-			$('.os-bulk-results').show();
-
-			// Show message
-			$('.os-bulk-results .results-message').text(response.message);
-
-			// Populate codes
-			if (response.codes && response.codes.length) {
-				$('#generated-codes').val(response.codes.join('\n'));
-			}
-		} else {
-			latepoint_show_message(response.message, 'error');
-		}
-	};
-
-	/**
-	 * Initialize gift cards UI
-	 */
-	window.latepoint_init_gift_cards = function() {
-		LPGiftCardsAdmin.init();
-	};
-
-	// Initialize on document ready
-	$(document).ready(function() {
-		LPGiftCardsAdmin.init();
+	$(document).on('click', '[data-lpgc-copy]', function (e) {
+		e.preventDefault();
+		copy($(this).attr('data-lpgc-copy'));
 	});
 
-	// Reinitialize on LatePoint panel load
-	$(document).on('latepoint:panelLoaded latepoint:init', function() {
-		LPGiftCardsAdmin.init();
+	$(document).on('click', '.lpgc-copy-codes', function () {
+		copy($(this).closest('.lpgc-result').find('textarea').val());
 	});
 
-	// CSS for spin animation
-	$('<style>')
-		.text('@keyframes lp-spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } } .spin { animation: lp-spin 0.3s ease-in-out; }')
-		.appendTo('head');
+	$(document).on('click', '.lpgc-new-code', function () {
+		var alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+		var bytes = window.crypto.getRandomValues(new Uint32Array(8));
+		var code = 'GC-';
+		for (var i = 0; i < bytes.length; i++) {
+			code += alphabet.charAt(bytes[i] % alphabet.length);
+		}
+		$(this).closest('.lpgc-inline').find('.lpgc-code-input').val(code);
+	});
 
-})(jQuery);
+	$(document).on('submit', 'form.lpgc-form', function (e) {
+		e.preventDefault();
+		var $form = $(this);
+		var $button = $form.find('button[type="submit"]').addClass('os-loading').prop('disabled', true);
+		var finish = function () { $button.removeClass('os-loading').prop('disabled', false); };
+
+		$.ajax({
+			type: 'post',
+			dataType: 'json',
+			url: latepoint_timestamped_ajaxurl(),
+			data: { action: 'latepoint_route_call', route_name: $form.data('lpgc-route'), params: $form.serialize(), return_format: 'json' }
+		}).done(function (response) {
+			if (!response || response.status !== 'success') {
+				finish();
+				latepoint_add_notification((response && response.message) || lpgcAdmin.failed, 'error');
+				return;
+			}
+			if (response.codes) {
+				// Keep the panel open so the new codes can be copied.
+				$form.find('.lpgc-result').prop('hidden', false)
+					.find('textarea').val(response.codes.join('\n')).end()
+					.find('.lpgc-result-message').text(response.message);
+				$button.removeClass('os-loading').hide();
+				$form.find('.lpgc-done').prop('hidden', false);
+				return;
+			}
+			latepoint_add_notification(response.message);
+			window.location.reload();
+		}).fail(function () {
+			finish();
+			latepoint_add_notification(lpgcAdmin.failed, 'error');
+		});
+	});
+});

@@ -1,106 +1,53 @@
 <?php
 /**
- * Bulk Generate Gift Cards View
- *
- * @package LatePointGiftCards
+ * Bulk generate (side panel).
  */
 
-if (!defined('ABSPATH')) {
+if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
+
+$symbol = trim( OsSettingsHelper::get_settings_value( 'currency_symbol_before', '' ) . OsSettingsHelper::get_settings_value( 'currency_symbol_after', '' ) );
 ?>
-
 <div class="os-form-w">
-	<form class="os-bulk-generate-form" action=""
-		data-os-action="<?php echo esc_attr(OsRouterHelper::build_route_name('gift_cards', 'bulk_generate')); ?>"
-		data-os-after-call="latepoint_gift_cards_bulk_generated">
-
+	<form class="lpgc-form" data-lpgc-route="<?php echo esc_attr( OsRouterHelper::build_route_name( 'gift_cards', 'bulk_generate' ) ); ?>">
 		<div class="os-form-header">
-			<h2><?php esc_html_e('Bulk Generate Gift Cards', 'latepoint-plus'); ?></h2>
-			<a href="#" class="latepoint-side-panel-close latepoint-side-panel-close-trigger"><i
-					class="latepoint-icon latepoint-icon-x"></i></a>
+			<h2><?php esc_html_e( 'Bulk generate', 'latepoint-plus' ); ?></h2>
+			<a href="#" class="latepoint-side-panel-close latepoint-side-panel-close-trigger"><i class="latepoint-icon latepoint-icon-x"></i></a>
 		</div>
-
-		<div class="os-form-content">
-			<div class="latepoint-message latepoint-message-subtle">
-				<?php esc_html_e('Generate multiple gift cards at once with the same initial balance.', 'latepoint-plus'); ?>
+		<div class="os-form-content lpgc-fields">
+			<?php wp_nonce_field( 'lpgc_bulk', '_wpnonce', false ); ?>
+			<div class="lpgc-columns">
+				<label class="lpgc-field">
+					<span><?php esc_html_e( 'How many (max 100)', 'latepoint-plus' ); ?></span>
+					<input type="number" name="quantity" min="1" max="100" step="1" value="10" required>
+				</label>
+				<label class="lpgc-field">
+					<span><?php echo esc_html( __( 'Value of each', 'latepoint-plus' ) . ( $symbol ? ' (' . $symbol . ')' : '' ) ); ?></span>
+					<input type="number" name="balance" min="0.01" step="0.01" inputmode="decimal" value="50.00" required>
+				</label>
 			</div>
-
-			<div class="os-row">
-				<div class="os-col-6">
-					<?php echo OsFormHelper::number_field('quantity', __('Number of Gift Cards', 'latepoint-plus'), 10, null, null, ['theme' => 'simple', 'min' => 1, 'max' => 100, 'required' => 'required']); ?>
-					<div class="latepoint-message latepoint-message-subtle">
-						<?php esc_html_e('Maximum 100 gift cards per batch.', 'latepoint-plus'); ?></div>
-				</div>
-				<div class="os-col-6">
-					<?php echo OsFormHelper::number_field('balance', __('Balance per Card', 'latepoint-plus'), 100, null, null, ['theme' => 'simple', 'step' => '.01', 'min' => '0.01', 'required' => 'required']); ?>
-				</div>
+			<div class="lpgc-columns">
+				<label class="lpgc-field">
+					<span><?php esc_html_e( 'Code prefix', 'latepoint-plus' ); ?></span>
+					<input type="text" name="prefix" value="GC" maxlength="10">
+				</label>
+				<label class="lpgc-field">
+					<span><?php esc_html_e( 'Expires (optional)', 'latepoint-plus' ); ?></span>
+					<input type="date" name="expires_at">
+				</label>
 			</div>
-
-			<?php echo OsFormHelper::text_field('prefix', __('Code Prefix (Optional)', 'latepoint-plus'), 'GC', ['theme' => 'simple', 'maxlength' => 10, 'placeholder' => __('e.g., HOLIDAY, PROMO', 'latepoint-plus')]); ?>
-			<div class="latepoint-message latepoint-message-subtle">
-				<?php esc_html_e('Codes will be generated as PREFIX-XXXXXXXX.', 'latepoint-plus'); ?></div>
-
-			<?php echo OsFormHelper::text_field('expires_at', __('Expiration Date (Optional)', 'latepoint-plus'), '', ['theme' => 'simple', 'class' => 'os-mask-date', 'placeholder' => __('Leave empty for no expiration', 'latepoint-plus')]); ?>
-
-			<div class="os-form-sub-header">
-				<h3><?php esc_html_e('Preview', 'latepoint-plus'); ?></h3>
-			</div>
-
-			<div class="os-bulk-preview"
-				style="background-color: var(--latepoint-color-bg-light); padding: 20px; border-radius: 8px;">
-				<div class="preview-content">
-					<p>
-						<?php
-						printf(
-							/* translators: 1: number of cards, 2: balance amount */
-							esc_html__('You will create %1$s gift cards with %2$s balance each.', 'latepoint-plus'),
-							'<span id="preview-quantity" style="font-weight: bold; color: var(--latepoint-color-primary);">10</span>',
-							'<span id="preview-balance" style="font-weight: bold; color: var(--latepoint-color-primary);">' . (class_exists('OsSettingsHelper') ? OsSettingsHelper::get_settings_value('currency_symbol', '$') : '$') . '100.00</span>'
-						);
-						?>
-					</p>
-					<p class="preview-total" style="font-size: 1.1em; margin-top: 10px;">
-						<?php
-						printf(
-							/* translators: %s: total value */
-							esc_html__('Total value: %s', 'latepoint-plus'),
-							'<strong id="preview-total">' . (class_exists('OsSettingsHelper') ? OsSettingsHelper::get_settings_value('currency_symbol', '$') : '$') . '1,000.00</strong>'
-						);
-						?>
-					</p>
-				</div>
+			<div class="lpgc-result" hidden>
+				<label class="lpgc-field">
+					<span class="lpgc-result-message"></span>
+					<textarea rows="10" readonly></textarea>
+				</label>
+				<button type="button" class="latepoint-btn latepoint-btn-outline latepoint-btn-sm lpgc-copy-codes"><?php esc_html_e( 'Copy all codes', 'latepoint-plus' ); ?></button>
 			</div>
 		</div>
-
-		<div class="os-form-buttons os-quick-form-buttons">
-			<button type="submit" class="latepoint-btn latepoint-btn-block latepoint-btn-lg">
-				<?php esc_html_e('Generate Gift Cards', 'latepoint-plus'); ?>
-			</button>
+		<div class="os-form-buttons os-quick-form-buttons lpgc-buttons">
+			<button type="submit" class="latepoint-btn"><?php esc_html_e( 'Generate', 'latepoint-plus' ); ?></button>
+			<a href="<?php echo esc_url( OsRouterHelper::build_link( array( 'gift_cards', 'index' ) ) ); ?>" class="latepoint-btn latepoint-btn-outline lpgc-done" hidden><?php esc_html_e( 'Done', 'latepoint-plus' ); ?></a>
 		</div>
 	</form>
-
-	<div class="os-bulk-results" style="display: none;">
-		<div class="os-form-header">
-			<h2><?php esc_html_e('Generated Gift Cards', 'latepoint-plus'); ?></h2>
-			<a href="#" class="latepoint-side-panel-close latepoint-side-panel-close-trigger"><i
-					class="latepoint-icon latepoint-icon-x"></i></a>
-		</div>
-		<div class="os-form-content">
-			<div class="results-message latepoint-message latepoint-message-success" style="margin-bottom: 20px;"></div>
-
-			<div class="os-form-sub-header">
-				<h3><?php esc_html_e('Gift Card Codes:', 'latepoint-plus'); ?></h3>
-			</div>
-
-			<?php echo OsFormHelper::textarea_field('generated-codes', false, '', ['theme' => 'simple', 'readonly' => 'readonly', 'rows' => 10, 'id' => 'generated-codes']); ?>
-
-			<div style="margin-top: 15px;">
-				<button type="button" class="latepoint-btn latepoint-btn-outline" id="copy-codes-btn">
-					<i class="latepoint-icon latepoint-icon-copy"></i>
-					<?php esc_html_e('Copy All Codes', 'latepoint-plus'); ?>
-				</button>
-			</div>
-		</div>
-	</div>
 </div>

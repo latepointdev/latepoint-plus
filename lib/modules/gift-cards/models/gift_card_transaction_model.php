@@ -2,7 +2,7 @@
 /**
  * Gift Card Transaction Model
  *
- * @package LatePointGiftCards
+ * @package LatePointPlus
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -22,7 +22,6 @@ class OsGiftCardTransactionModel extends OsModel {
 		$balance_before,
 		$balance_after,
 		$transaction_type,
-		$reference,
 		$notes,
 		$created_at;
 
@@ -186,11 +185,8 @@ class OsGiftCardTransactionModel extends OsModel {
 			return '';
 		}
 
-		if ( class_exists( 'OsTimeHelper' ) ) {
-			return OsTimeHelper::nice_date_with_time( $this->created_at );
-		}
-
-		return date_i18n( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), strtotime( $this->created_at ) );
+		// Stored in UTC, shown in the site's time zone.
+		return get_date_from_gmt( $this->created_at, get_option( 'date_format' ) . ' ' . get_option( 'time_format' ) );
 	}
 
 	/**
@@ -198,7 +194,7 @@ class OsGiftCardTransactionModel extends OsModel {
 	 *
 	 * @return array
 	 */
-	protected function properties_to_validate() {
+	protected function properties_to_validate( $alternative_validation = false ) {
 		$validations = array(
 			'gift_card_id'     => array( 'presence' ),
 			'amount'           => array( 'presence' ),

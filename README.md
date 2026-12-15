@@ -4,7 +4,7 @@
 
 ---
 
-## 📦 Modules in v1.1.3
+## 📦 Modules in v1.1.4
 
 ### ✅ Live Modules
 
@@ -48,11 +48,14 @@ Create conditional pricing rules that automatically adjust booking prices based 
 - **Requires:** LatePoint Pro Features
 
 #### 🎁 Gift Cards
-Create and manage reusable gift card credits that customers can apply across multiple bookings.
-- Generate unique gift card codes (12 characters, unguessable; wrong guesses are rate-limited)
-- Set credit amounts and expiry dates; optionally restrict a card to one customer
-- Customers redeem at checkout; credit is reserved while they pay and taken atomically when the order is created
-- Full ledger of every deduction, refund and adjustment; credit returns to the card when an order is cancelled or refunded
+Gift cards customers can spend across several bookings, and sell online. This module includes everything from the separate *LatePoint Gift Cards* plugin, so that plugin is no longer needed.
+- A gift card is a **payment**, not a discount: the order total is unchanged, the amount sent to the payment processor is reduced (the checkout skips the payment step when the card covers everything), and the card shows as its own payment in LatePoint's transaction lists and invoices
+- Cards can be typed into the gift card box or the coupon box at checkout; partial use is supported and the balance carries over
+- Generate single or bulk cards (12 random characters, unguessable; wrong guesses are rate-limited); set an expiry date, optionally restrict a card to one customer
+- **Sell gift cards online:** create offers (price, value, validity), share each offer's buy link or place the `[latepoint_gift_cards]` shortcode on any page. The buyer pays through a LatePoint invoice, the card is created once payment is confirmed (never twice, even if the payment notification repeats), and the buyer and an optional recipient are emailed with a link to a digital card they can view or print
+- Full ledger of every deduction, refund and adjustment; credit returns to the card when an order is cancelled or deleted; cancelling a gift card sale switches the card off
+- Courses can be paid with a gift card too
+- Deactivate the separate *LatePoint Gift Cards* plugin when you switch: it uses the same database tables, so your cards, offers and sales carry over untouched. While it stays active, this module stays off.
 
 ---
 
@@ -141,6 +144,12 @@ latepoint-plus/
 ---
 
 ## Changelog
+
+### 1.1.4
+- **New (Gift Cards):** the separate *LatePoint Gift Cards* plugin (1.1.0) is now part of the module: gift card as a payment at checkout (partial use, skipped payment step, invoice adjustment), gift card offers, shop shortcode, public buy pages, paid-invoice issuance with buyer/recipient emails, digital card page, refunds on cancelled or deleted orders, coupon-box support, and the admin Gift Cards / Gift Card Shop screens. Existing cards, offers and sales are kept: the tables are shared and are upgraded in place.
+- **Hardened while porting:** refunds and top-ups are atomic SQL increments; the admin balance edit refuses to overwrite a balance that changed while the form was open; cards with history are switched off instead of deleted; expiry is judged on the site's date (a card works through its last day); negative amounts are clamped; codes are 12 random characters; an hourly job completes sales whose payment notification was missed and repairs interrupted issuing without ever creating a second card.
+- **Changed (Gift Cards):** credit is no longer "reserved" while the customer pays. It is taken when the order is created, as in the separate plugin; the free-checkout path re-checks the balance first.
+- **Changed:** when the separate gift cards plugin is active the module stays off instead of clashing with it.
 
 ### 1.1.3
 - **Removed:** REST API, Marketing Emails, Waiting List (LatePoint now covers it), and the unreleased Language Manager, Merged Emails and Instagram Book Now modules. Their database tables, if any, are left in place.

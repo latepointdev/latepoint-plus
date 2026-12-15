@@ -20,8 +20,8 @@ if (!class_exists('LatePointPlus')):
         /**
          * Plugin version
          */
-        public $version = '1.1.3';
-        public $db_version = '1.1.3';
+        public $version = '1.1.4';
+        public $db_version = '1.1.4';
         public $addon_name = 'latepoint-plus';
 
         /**
@@ -162,10 +162,10 @@ if (!class_exists('LatePointPlus')):
                     'name' => __('Gift Cards', 'latepoint-plus'),
                     'path' => 'gift-cards',
                     'class' => 'OsPlusGiftCardsModule',
-                    'description' => __('Create reusable gift card credits that customers can use across multiple bookings.', 'latepoint-plus'),
+                    'description' => __('Gift cards customers can spend across several bookings, and sell online with a shop page, payment, email delivery and a printable digital card.', 'latepoint-plus'),
                     'icon' => 'latepoint-icon latepoint-icon-tag',
                     'image_url' => LATEPOINT_PLUS_PLUGIN_URL . 'assets/images/modules/gift-cards.png',
-                    'version' => '1.1.2'
+                    'version' => '1.1.4'
                 ),
                 'airwallex' => array(
                     'name' => __('Airwallex Payments', 'latepoint-plus'),
@@ -220,6 +220,13 @@ if (!class_exists('LatePointPlus')):
                 return false;
             }
 
+            // The separate "LatePoint Gift Cards" plugin defines the same classes and tables.
+            // While it is active the module stays off so the two cannot collide; deactivate
+            // the separate plugin and the module takes over with all data intact.
+            if ($module_id === 'gift-cards' && self::standalone_gift_cards_active()) {
+                return false;
+            }
+
             // Modules that require Pro Features cannot be active if Pro Features is not installed
             if (!empty($module['requires']) && $module['requires'] === 'Pro Features' && !$this->is_pro_features_active()) {
                 return false;
@@ -251,6 +258,23 @@ if (!class_exists('LatePointPlus')):
         }
 
         /**
+         * Is the separate LatePoint Gift Cards plugin active?
+         *
+         * @return bool
+         */
+        public static function standalone_gift_cards_active()
+        {
+            if (class_exists('LatePointGiftCards', false) || defined('LATEPOINT_GIFT_CARDS_PLUGIN_FILE')) {
+                return true;
+            }
+            $file = 'latepoint-gift-cards/latepoint-gift-cards.php';
+            if (in_array($file, (array) get_option('active_plugins', array()), true)) {
+                return true;
+            }
+            return is_multisite() && isset(get_site_option('active_sitewide_plugins', array())[$file]);
+        }
+
+        /**
          * Load module helpers
          */
         private function load_module_helpers()
@@ -273,6 +297,7 @@ if (!class_exists('LatePointPlus')):
                     if ($id === 'gift-cards') {
                         require_once LATEPOINT_PLUS_PLUGIN_PATH . 'lib/modules/gift-cards/helpers/gift_cards_helper.php';
                         require_once LATEPOINT_PLUS_PLUGIN_PATH . 'lib/modules/gift-cards/helpers/gift_cards_feature_helper.php';
+                        require_once LATEPOINT_PLUS_PLUGIN_PATH . 'lib/modules/gift-cards/helpers/gift_card_sales_helper.php';
                     }
                     if ($id === 'airwallex') {
                         require_once LATEPOINT_PLUS_PLUGIN_PATH . 'lib/modules/airwallex/helpers/airwallex_api_helper.php';
@@ -305,6 +330,9 @@ if (!class_exists('LatePointPlus')):
                     if ($id === 'gift-cards') {
                         if (file_exists(LATEPOINT_PLUS_PLUGIN_PATH . 'lib/modules/gift-cards/controllers/gift_cards_controller.php')) {
                             require_once LATEPOINT_PLUS_PLUGIN_PATH . 'lib/modules/gift-cards/controllers/gift_cards_controller.php';
+                        }
+                        if (file_exists(LATEPOINT_PLUS_PLUGIN_PATH . 'lib/modules/gift-cards/controllers/gift_card_offers_controller.php')) {
+                            require_once LATEPOINT_PLUS_PLUGIN_PATH . 'lib/modules/gift-cards/controllers/gift_card_offers_controller.php';
                         }
                     }
                 }

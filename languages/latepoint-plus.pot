@@ -1,25 +1,12 @@
 # LatePoint+ translation template.
 msgid ""
 msgstr ""
-"Project-Id-Version: LatePoint+ 1.1.3\n"
+"Project-Id-Version: LatePoint+ 1.1.4\n"
 "Report-Msgid-Bugs-To: https://github.com/latepointdev/latepoint-plus/issues\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "X-Domain: latepoint-plus\n"
-
-#: latepoint-plus.php:84
-msgid "Activate LatePoint"
-msgstr ""
-
-#: latepoint-plus.php:90
-msgid "Install LatePoint"
-msgstr ""
-
-#: latepoint-plus.php:95
-#, php-format
-msgid "%1$sLatePoint+%2$s requires %1$sLatePoint%2$s core plugin to be installed and activated."
-msgstr ""
 
 #: latepoint-plus.php:140
 #, php-format
@@ -32,6 +19,19 @@ msgstr ""
 
 #: latepoint-plus.php:163
 msgid "Plugin Activation Error"
+msgstr ""
+
+#: latepoint-plus.php:84
+msgid "Activate LatePoint"
+msgstr ""
+
+#: latepoint-plus.php:90
+msgid "Install LatePoint"
+msgstr ""
+
+#: latepoint-plus.php:95
+#, php-format
+msgid "%1$sLatePoint+%2$s requires %1$sLatePoint%2$s core plugin to be installed and activated."
 msgstr ""
 
 #: lib/class-github-updater.php:202
@@ -78,12 +78,12 @@ msgstr ""
 msgid "Create pricing rules based on date, time, service, and other conditions."
 msgstr ""
 
-#: lib/class-latepoint-plus.php:162 lib/modules/gift-cards/helpers/gift_cards_feature_helper.php:72 lib/modules/gift-cards/helpers/gift_cards_feature_helper.php:542
+#: lib/class-latepoint-plus.php:162 lib/modules/gift-cards/helpers/gift_cards_feature_helper.php:79 lib/modules/gift-cards/helpers/gift_cards_feature_helper.php:509
 msgid "Gift Cards"
 msgstr ""
 
 #: lib/class-latepoint-plus.php:165
-msgid "Create reusable gift card credits that customers can use across multiple bookings."
+msgid "Gift cards customers can spend across several bookings, and sell online with a shop page, payment, email delivery and a printable digital card."
 msgstr ""
 
 #: lib/class-latepoint-plus.php:171
@@ -114,18 +114,6 @@ msgstr ""
 msgid "Settings saved successfully."
 msgstr ""
 
-#: lib/modules/addons-manager/views/index.php:84
-msgid "Addons"
-msgstr ""
-
-#: lib/modules/addons-manager/views/index.php:88
-msgid "3rd Party"
-msgstr ""
-
-#: lib/modules/addons-manager/views/index.php:89
-msgid "Marketplace"
-msgstr ""
-
 #: lib/modules/addons-manager/views/index.php:104
 msgid "Update Available"
 msgstr ""
@@ -151,7 +139,7 @@ msgstr ""
 msgid "Enable Beta Modules"
 msgstr ""
 
-#: lib/modules/addons-manager/views/index.php:168 lib/modules/gift-cards/views/gift_cards/form.php:190
+#: lib/modules/addons-manager/views/index.php:168
 msgid "Save Changes"
 msgstr ""
 
@@ -183,16 +171,24 @@ msgstr ""
 msgid "No 3rd party add-ons found yet. Check back soon!"
 msgstr ""
 
+#: lib/modules/addons-manager/views/index.php:84
+msgid "Addons"
+msgstr ""
+
+#: lib/modules/addons-manager/views/index.php:88
+msgid "3rd Party"
+msgstr ""
+
+#: lib/modules/addons-manager/views/index.php:89
+msgid "Marketplace"
+msgstr ""
+
 #: lib/modules/airwallex/helpers/airwallex_api_helper.php:215
 msgid "Failed to authenticate with Airwallex. Please check your credentials."
 msgstr ""
 
 #: lib/modules/airwallex/helpers/airwallex_api_helper.php:221
 msgid "Successfully connected to Airwallex."
-msgstr ""
-
-#: lib/modules/airwallex/helpers/airwallex_payment_helper.php:94
-msgid "Loading payment form&hellip;"
 msgstr ""
 
 #: lib/modules/airwallex/helpers/airwallex_payment_helper.php:109
@@ -236,7 +232,7 @@ msgstr ""
 msgid "Booking slot is not available anymore."
 msgstr ""
 
-#: lib/modules/airwallex/helpers/airwallex_payment_helper.php:294 lib/modules/gift-cards/helpers/gift_cards_helper.php:397 lib/modules/gift-cards/helpers/gift_cards_helper.php:455
+#: lib/modules/airwallex/helpers/airwallex_payment_helper.php:294
 msgid "Invalid amount."
 msgstr ""
 
@@ -258,6 +254,10 @@ msgstr ""
 
 #: lib/modules/airwallex/helpers/airwallex_payment_helper.php:403
 msgid "Unauthorized."
+msgstr ""
+
+#: lib/modules/airwallex/helpers/airwallex_payment_helper.php:94
+msgid "Loading payment form&hellip;"
 msgstr ""
 
 #: lib/modules/airwallex/views/settings.php:24
@@ -324,86 +324,6 @@ msgstr ""
 msgid "Test Connection Again"
 msgstr ""
 
-#: lib/modules/quick-status/helpers/class-quick-status-helper.php:50 lib/modules/quick-status/helpers/class-quick-status-helper.php:91 lib/modules/quick-status/helpers/class-quick-status-helper.php:99
-msgid "Disable"
-msgstr ""
-
-#: lib/modules/quick-status/helpers/class-quick-status-helper.php:50 lib/modules/quick-status/helpers/class-quick-status-helper.php:91 lib/modules/quick-status/helpers/class-quick-status-helper.php:99
-msgid "Enable"
-msgstr ""
-
-#: lib/modules/quick-status/helpers/class-quick-status-helper.php:66
-msgid "Unauthorized"
-msgstr ""
-
-#: lib/modules/quick-status/helpers/class-quick-status-helper.php:72
-msgid "Invalid service ID"
-msgstr ""
-
-#: lib/modules/quick-status/helpers/class-quick-status-helper.php:78
-msgid "Service not found"
-msgstr ""
-
-#: lib/modules/quick-status/helpers/class-quick-status-helper.php:85
-msgid "Invalid status"
-msgstr ""
-
-#: lib/modules/quick-status/helpers/class-quick-status-helper.php:92 lib/modules/quick-status/helpers/class-quick-status-helper.php:104
-msgid "Service status updated"
-msgstr ""
-
-#: lib/modules/quick-status/helpers/class-quick-status-helper.php:107
-msgid "Failed to update service status"
-msgstr ""
-
-#: lib/modules/quick-button/helpers/class-quick-button-helper.php:46
-msgid "New Service"
-msgstr ""
-
-#: lib/modules/quick-button/helpers/class-quick-button-helper.php:53
-msgid "New Agent"
-msgstr ""
-
-#: lib/modules/quick-button/helpers/class-quick-button-helper.php:60
-msgid "New Customer"
-msgstr ""
-
-#: lib/modules/quick-button/helpers/class-quick-button-helper.php:67
-msgid "New Location"
-msgstr ""
-
-#: lib/modules/quick-button/helpers/class-quick-button-helper.php:74
-msgid "New Category"
-msgstr ""
-
-#: lib/modules/quick-button/helpers/class-quick-button-helper.php:81
-msgid "New Extra"
-msgstr ""
-
-#: lib/modules/quick-button/helpers/class-quick-button-helper.php:88
-msgid "New Process"
-msgstr ""
-
-#: lib/modules/quick-button/helpers/class-quick-button-helper.php:97
-msgid "New Bundle"
-msgstr ""
-
-#: lib/modules/quick-button/helpers/class-quick-button-helper.php:104 lib/modules/quick-button/helpers/class-quick-button-helper.php:112
-msgid "New Custom Field"
-msgstr ""
-
-#: lib/modules/bulk-services/class-bulk-services-module.php:75
-msgid "Bulk Add Services"
-msgstr ""
-
-#: lib/modules/bulk-services/class-bulk-services-module.php:78
-msgid "Cancel"
-msgstr ""
-
-#: lib/modules/bulk-services/class-bulk-services-module.php:84
-msgid "Filter by Category:"
-msgstr ""
-
 #: lib/modules/bulk-services/class-bulk-services-module.php:100 lib/modules/courses/class-courses-module.php:482
 msgid "min"
 msgstr ""
@@ -428,6 +348,18 @@ msgstr ""
 msgid "Error adding service"
 msgstr ""
 
+#: lib/modules/bulk-services/class-bulk-services-module.php:75
+msgid "Bulk Add Services"
+msgstr ""
+
+#: lib/modules/bulk-services/class-bulk-services-module.php:78
+msgid "Cancel"
+msgstr ""
+
+#: lib/modules/bulk-services/class-bulk-services-module.php:84
+msgid "Filter by Category:"
+msgstr ""
+
 #: lib/modules/bulk-services/helpers/class-bulk-services-helper.php:68
 msgid "All Categories"
 msgstr ""
@@ -448,9 +380,23 @@ msgstr ""
 msgid "My Enrolled Courses"
 msgstr ""
 
+#: lib/modules/courses/class-courses-module.php:394
+#, php-format
+msgid "%d Course"
+msgid_plural "%d Courses"
+msgstr[0] ""
+msgstr[1] ""
+
 #: lib/modules/courses/class-courses-module.php:423 lib/modules/courses/helpers/class-courses-feature-helper.php:163 lib/modules/courses/views/courses/edit_form.php:326
 msgid "Enrolled"
 msgstr ""
+
+#: lib/modules/courses/class-courses-module.php:427
+#, php-format
+msgid "%d Session"
+msgid_plural "%d Sessions"
+msgstr[0] ""
+msgstr[1] ""
 
 #: lib/modules/courses/class-courses-module.php:438 lib/modules/courses/helpers/class-courses-helper.php:177
 msgid "Join Online Meeting"
@@ -489,24 +435,60 @@ msgstr ""
 msgid "No downloadable materials posted for this course yet."
 msgstr ""
 
-#: lib/modules/courses/helpers/class-courses-feature-helper.php:79
-msgid "Enrolled!"
+#: lib/modules/courses/controllers/class-courses-controller.php:106
+msgid "Enrolment not found"
 msgstr ""
 
-#: lib/modules/courses/helpers/class-courses-feature-helper.php:80
-msgid "Confirming enrolment..."
+#: lib/modules/courses/controllers/class-courses-controller.php:144
+#, php-format
+msgid "Customer un-enrolled and %d upcoming session cancelled."
+msgid_plural "Customer un-enrolled and %d upcoming sessions cancelled."
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/modules/courses/controllers/class-courses-controller.php:152
+msgid "Customer un-enrolled successfully"
 msgstr ""
 
-#: lib/modules/courses/helpers/class-courses-feature-helper.php:81
-msgid "Something went wrong. Please try again."
+#: lib/modules/courses/controllers/class-courses-controller.php:162
+msgid "Failed to un-enroll customer"
 msgstr ""
 
-#: lib/modules/courses/helpers/class-courses-feature-helper.php:82
-msgid "Loading..."
+#: lib/modules/courses/controllers/class-courses-controller.php:208
+msgid "Course created successfully"
 msgstr ""
 
-#: lib/modules/courses/helpers/class-courses-feature-helper.php:83
-msgid "Applying..."
+#: lib/modules/courses/controllers/class-courses-controller.php:209
+msgid "Course updated successfully"
+msgstr ""
+
+#: lib/modules/courses/controllers/class-courses-controller.php:237
+msgid "Course deleted"
+msgstr ""
+
+#: lib/modules/courses/controllers/class-courses-controller.php:262
+msgid "Select at least one weekday"
+msgstr ""
+
+#: lib/modules/courses/controllers/class-courses-controller.php:70 lib/modules/courses/views/courses/edit_form.php:18 lib/modules/courses/views/courses/index.php:24
+msgid "New Course"
+msgstr ""
+
+#: lib/modules/courses/controllers/class-courses-controller.php:90 lib/modules/courses/views/courses/edit_form.php:18
+msgid "Edit Course"
+msgstr ""
+
+#: lib/modules/courses/helpers/class-courses-feature-helper.php:1019
+msgid "Course enrolment failed"
+msgstr ""
+
+#: lib/modules/courses/helpers/class-courses-feature-helper.php:1022
+msgid "Could not create any bookings for this course."
+msgstr ""
+
+#: lib/modules/courses/helpers/class-courses-feature-helper.php:1079
+#, php-format
+msgid "Successfully enrolled! %d sessions booked."
 msgstr ""
 
 #: lib/modules/courses/helpers/class-courses-feature-helper.php:128
@@ -549,7 +531,7 @@ msgstr ""
 msgid "Service"
 msgstr ""
 
-#: lib/modules/courses/helpers/class-courses-feature-helper.php:273 lib/modules/courses/views/courses/index.php:95
+#: lib/modules/courses/helpers/class-courses-feature-helper.php:273 lib/modules/courses/views/courses/index.php:95 lib/modules/gift-cards/views/gift_card_offers/form.php:33
 msgid "Price"
 msgstr ""
 
@@ -593,7 +575,7 @@ msgstr ""
 msgid "Discount"
 msgstr ""
 
-#: lib/modules/courses/helpers/class-courses-feature-helper.php:435 lib/modules/gift-cards/models/gift_card_model.php:45 lib/modules/gift-cards/models/gift_card_transaction_model.php:38
+#: lib/modules/courses/helpers/class-courses-feature-helper.php:435 lib/modules/gift-cards/helpers/gift_cards_feature_helper.php:498 lib/modules/gift-cards/models/gift_card_model.php:40
 msgid "Gift Card"
 msgstr ""
 
@@ -625,7 +607,7 @@ msgstr ""
 msgid "Enter promo code"
 msgstr ""
 
-#: lib/modules/courses/helpers/class-courses-feature-helper.php:560
+#: lib/modules/courses/helpers/class-courses-feature-helper.php:560 lib/modules/gift-cards/helpers/gift_cards_feature_helper.php:206
 msgid "Apply"
 msgstr ""
 
@@ -641,7 +623,7 @@ msgstr ""
 msgid "Confirm Enrolment"
 msgstr ""
 
-#: lib/modules/courses/helpers/class-courses-feature-helper.php:605 lib/modules/gift-cards/controllers/gift_cards_controller.php:472
+#: lib/modules/courses/helpers/class-courses-feature-helper.php:605
 msgid "Please enter a code."
 msgstr ""
 
@@ -683,6 +665,26 @@ msgstr ""
 msgid "Please sign in to enrol."
 msgstr ""
 
+#: lib/modules/courses/helpers/class-courses-feature-helper.php:79
+msgid "Enrolled!"
+msgstr ""
+
+#: lib/modules/courses/helpers/class-courses-feature-helper.php:80
+msgid "Confirming enrolment..."
+msgstr ""
+
+#: lib/modules/courses/helpers/class-courses-feature-helper.php:81 lib/modules/gift-cards/helpers/gift_cards_feature_helper.php:134 lib/modules/gift-cards/helpers/gift_cards_feature_helper.php:169
+msgid "Something went wrong. Please try again."
+msgstr ""
+
+#: lib/modules/courses/helpers/class-courses-feature-helper.php:82
+msgid "Loading..."
+msgstr ""
+
+#: lib/modules/courses/helpers/class-courses-feature-helper.php:83
+msgid "Applying..."
+msgstr ""
+
 #: lib/modules/courses/helpers/class-courses-feature-helper.php:854
 msgid "The course is busy right now. Please try again in a moment."
 msgstr ""
@@ -699,21 +701,28 @@ msgstr ""
 msgid "Failed to create order."
 msgstr ""
 
-#: lib/modules/courses/helpers/class-courses-feature-helper.php:941 lib/modules/gift-cards/helpers/gift_cards_feature_helper.php:287
+#: lib/modules/courses/helpers/class-courses-feature-helper.php:941
 msgid "Your gift card could not be charged. It may have been used by another order. Please check the balance and try again."
 msgstr ""
 
-#: lib/modules/courses/helpers/class-courses-feature-helper.php:1019
-msgid "Course enrolment failed"
+#: lib/modules/courses/helpers/class-courses-helper.php:129
+msgid "Course Info"
 msgstr ""
 
-#: lib/modules/courses/helpers/class-courses-feature-helper.php:1022
-msgid "Could not create any bookings for this course."
+#: lib/modules/courses/helpers/class-courses-helper.php:131
+msgid "Service Description:"
 msgstr ""
 
-#: lib/modules/courses/helpers/class-courses-feature-helper.php:1079
-#, php-format
-msgid "Successfully enrolled! %d sessions booked."
+#: lib/modules/courses/helpers/class-courses-helper.php:133
+msgid "Course Location:"
+msgstr ""
+
+#: lib/modules/courses/helpers/class-courses-helper.php:135
+msgid "Course Materials:"
+msgstr ""
+
+#: lib/modules/courses/helpers/class-courses-helper.php:137
+msgid "Course Meeting Links:"
 msgstr ""
 
 #: lib/modules/courses/helpers/class-courses-helper.php:48 lib/modules/dynamic-pricing/helpers/class-dynamic-pricing-rules-helper.php:579
@@ -756,128 +765,24 @@ msgstr ""
 msgid "— Any Location —"
 msgstr ""
 
-#: lib/modules/courses/helpers/class-courses-helper.php:129
-msgid "Course Info"
+#: lib/modules/courses/models/class-course-model.php:84
+msgid "Draft"
 msgstr ""
 
-#: lib/modules/courses/helpers/class-courses-helper.php:131
-msgid "Service Description:"
+#: lib/modules/courses/models/class-course-model.php:85
+msgid "Published"
 msgstr ""
 
-#: lib/modules/courses/helpers/class-courses-helper.php:133
-msgid "Course Location:"
+#: lib/modules/courses/models/class-course-model.php:86
+msgid "Archived"
 msgstr ""
 
-#: lib/modules/courses/helpers/class-courses-helper.php:135
-msgid "Course Materials:"
+#: lib/modules/courses/models/class-course-model.php:93
+msgid "Fixed Price"
 msgstr ""
 
-#: lib/modules/courses/helpers/class-courses-helper.php:137
-msgid "Course Meeting Links:"
-msgstr ""
-
-#: lib/modules/courses/controllers/class-courses-controller.php:70 lib/modules/courses/views/courses/edit_form.php:18 lib/modules/courses/views/courses/index.php:24
-msgid "New Course"
-msgstr ""
-
-#: lib/modules/courses/controllers/class-courses-controller.php:90 lib/modules/courses/views/courses/edit_form.php:18
-msgid "Edit Course"
-msgstr ""
-
-#: lib/modules/courses/controllers/class-courses-controller.php:106
-msgid "Enrolment not found"
-msgstr ""
-
-#: lib/modules/courses/controllers/class-courses-controller.php:152
-msgid "Customer un-enrolled successfully"
-msgstr ""
-
-#: lib/modules/courses/controllers/class-courses-controller.php:162
-msgid "Failed to un-enroll customer"
-msgstr ""
-
-#: lib/modules/courses/controllers/class-courses-controller.php:208
-msgid "Course created successfully"
-msgstr ""
-
-#: lib/modules/courses/controllers/class-courses-controller.php:209
-msgid "Course updated successfully"
-msgstr ""
-
-#: lib/modules/courses/controllers/class-courses-controller.php:237
-msgid "Course deleted"
-msgstr ""
-
-#: lib/modules/courses/controllers/class-courses-controller.php:262
-msgid "Select at least one weekday"
-msgstr ""
-
-#: lib/modules/courses/views/courses/edit_form.php:33
-msgid "Course Details"
-msgstr ""
-
-#: lib/modules/courses/views/courses/edit_form.php:38 lib/modules/courses/views/courses/index.php:80 lib/modules/courses/models/class-course-model.php:30
-msgid "Title"
-msgstr ""
-
-#: lib/modules/courses/views/courses/edit_form.php:38
-msgid "e.g. Beginner Yoga — Spring 2026"
-msgstr ""
-
-#: lib/modules/courses/views/courses/edit_form.php:43
-msgid "Description"
-msgstr ""
-
-#: lib/modules/courses/views/courses/edit_form.php:43
-msgid "Course description visible to customers..."
-msgstr ""
-
-#: lib/modules/courses/views/courses/edit_form.php:48
-msgid "Location Type"
-msgstr ""
-
-#: lib/modules/courses/views/courses/edit_form.php:48
-msgid "Online (Meeting Link)"
-msgstr ""
-
-#: lib/modules/courses/views/courses/edit_form.php:48
-msgid "Onsite (Physical Address)"
-msgstr ""
-
-#: lib/modules/courses/views/courses/edit_form.php:56
-msgid "Meeting Link (Zoom, Teams, etc.)"
-msgstr ""
-
-#: lib/modules/courses/views/courses/edit_form.php:56
-msgid "https://zoom.us/j/..."
-msgstr ""
-
-#: lib/modules/courses/views/courses/edit_form.php:65 lib/modules/dynamic-pricing/helpers/class-dynamic-pricing-rules-helper.php:599
-msgid "Location"
-msgstr ""
-
-#: lib/modules/courses/views/courses/edit_form.php:74 lib/modules/dynamic-pricing/helpers/class-dynamic-pricing-rules-helper.php:596
-msgid "Agent"
-msgstr ""
-
-#: lib/modules/courses/views/courses/edit_form.php:79 lib/modules/courses/views/courses/index.php:92 lib/modules/gift-cards/helpers/gift_cards_feature_helper.php:568
-msgid "Status"
-msgstr ""
-
-#: lib/modules/courses/views/courses/edit_form.php:82
-msgid "Max Attendees"
-msgstr ""
-
-#: lib/modules/courses/views/courses/edit_form.php:87
-msgid "Pricing"
-msgstr ""
-
-#: lib/modules/courses/views/courses/edit_form.php:93
-msgid "Course Price"
-msgstr ""
-
-#: lib/modules/courses/views/courses/edit_form.php:99
-msgid "Set a fixed price for the entire course"
+#: lib/modules/courses/models/class-course-model.php:94
+msgid "Per Session (sessions × service price)"
 msgstr ""
 
 #: lib/modules/courses/views/courses/edit_form.php:110
@@ -924,7 +829,7 @@ msgstr ""
 msgid "Add Session Manually"
 msgstr ""
 
-#: lib/modules/courses/views/courses/edit_form.php:188 lib/modules/gift-cards/views/gift_cards/transactions.php:67
+#: lib/modules/courses/views/courses/edit_form.php:188 lib/modules/gift-cards/views/gift_card_offers/index.php:110 lib/modules/gift-cards/views/gift_card_offers/index.php:128
 msgid "Date"
 msgstr ""
 
@@ -940,7 +845,7 @@ msgstr ""
 msgid "No sessions added yet. Use Quick Fill or add manually."
 msgstr ""
 
-#: lib/modules/courses/views/courses/edit_form.php:238 lib/modules/courses/views/courses/edit_form.php:273 lib/modules/gift-cards/helpers/gift_cards_feature_helper.php:103
+#: lib/modules/courses/views/courses/edit_form.php:238 lib/modules/courses/views/courses/edit_form.php:273 lib/modules/gift-cards/helpers/gift_cards_feature_helper.php:200
 msgid "Remove"
 msgstr ""
 
@@ -960,6 +865,10 @@ msgstr ""
 msgid "Attendees"
 msgstr ""
 
+#: lib/modules/courses/views/courses/edit_form.php:33
+msgid "Course Details"
+msgstr ""
+
 #: lib/modules/courses/views/courses/edit_form.php:331
 msgid "Un-enroll"
 msgstr ""
@@ -970,6 +879,90 @@ msgstr ""
 
 #: lib/modules/courses/views/courses/edit_form.php:348
 msgid "Save Course"
+msgstr ""
+
+#: lib/modules/courses/views/courses/edit_form.php:38 lib/modules/courses/views/courses/index.php:80 lib/modules/courses/models/class-course-model.php:30
+msgid "Title"
+msgstr ""
+
+#: lib/modules/courses/views/courses/edit_form.php:38
+msgid "e.g. Beginner Yoga — Spring 2026"
+msgstr ""
+
+#: lib/modules/courses/views/courses/edit_form.php:43
+msgid "Description"
+msgstr ""
+
+#: lib/modules/courses/views/courses/edit_form.php:43
+msgid "Course description visible to customers..."
+msgstr ""
+
+#: lib/modules/courses/views/courses/edit_form.php:48
+msgid "Location Type"
+msgstr ""
+
+#: lib/modules/courses/views/courses/edit_form.php:48
+msgid "Online (Meeting Link)"
+msgstr ""
+
+#: lib/modules/courses/views/courses/edit_form.php:48
+msgid "Onsite (Physical Address)"
+msgstr ""
+
+#: lib/modules/courses/views/courses/edit_form.php:56
+msgid "Meeting Link (Zoom, Teams, etc.)"
+msgstr ""
+
+#: lib/modules/courses/views/courses/edit_form.php:56
+msgid "https://zoom.us/j/..."
+msgstr ""
+
+#: lib/modules/courses/views/courses/edit_form.php:65 lib/modules/dynamic-pricing/helpers/class-dynamic-pricing-rules-helper.php:599
+msgid "Location"
+msgstr ""
+
+#: lib/modules/courses/views/courses/edit_form.php:74 lib/modules/dynamic-pricing/helpers/class-dynamic-pricing-rules-helper.php:596
+msgid "Agent"
+msgstr ""
+
+#: lib/modules/courses/views/courses/edit_form.php:79 lib/modules/courses/views/courses/index.php:92 lib/modules/gift-cards/helpers/gift_cards_feature_helper.php:535
+msgid "Status"
+msgstr ""
+
+#: lib/modules/courses/views/courses/edit_form.php:82
+msgid "Max Attendees"
+msgstr ""
+
+#: lib/modules/courses/views/courses/edit_form.php:87
+msgid "Pricing"
+msgstr ""
+
+#: lib/modules/courses/views/courses/edit_form.php:93
+msgid "Course Price"
+msgstr ""
+
+#: lib/modules/courses/views/courses/edit_form.php:99
+msgid "Set a fixed price for the entire course"
+msgstr ""
+
+#: lib/modules/courses/views/courses/index.php:101 lib/modules/gift-cards/views/gift_cards/index.php:70
+msgid "Actions"
+msgstr ""
+
+#: lib/modules/courses/views/courses/index.php:151 lib/modules/gift-cards/views/gift_card_offers/index.php:64 lib/modules/gift-cards/views/gift_cards/index.php:91
+msgid "Edit"
+msgstr ""
+
+#: lib/modules/courses/views/courses/index.php:156
+msgid "Are you sure you want to delete this course?"
+msgstr ""
+
+#: lib/modules/courses/views/courses/index.php:159 lib/modules/gift-cards/views/gift_card_offers/index.php:69 lib/modules/gift-cards/views/gift_cards/index.php:93
+msgid "Delete"
+msgstr ""
+
+#: lib/modules/courses/views/courses/index.php:167
+msgid "No courses found. Click \"+ New Course\" to create one."
 msgstr ""
 
 #: lib/modules/courses/views/courses/index.php:51
@@ -988,44 +981,28 @@ msgstr ""
 msgid "Created"
 msgstr ""
 
-#: lib/modules/courses/views/courses/index.php:101 lib/modules/gift-cards/views/gift_cards/index.php:68 lib/modules/gift-cards/views/gift_cards/index.php:101
-msgid "Actions"
+#: lib/modules/dynamic-pricing/controllers/class-dynamic-pricing-controller.php:122
+msgid "No rule ID provided"
 msgstr ""
 
-#: lib/modules/courses/views/courses/index.php:151 lib/modules/gift-cards/views/gift_cards/_gift_card_row.php:72
-msgid "Edit"
+#: lib/modules/dynamic-pricing/controllers/class-dynamic-pricing-controller.php:130
+msgid "Rule deleted successfully"
 msgstr ""
 
-#: lib/modules/courses/views/courses/index.php:156
-msgid "Are you sure you want to delete this course?"
+#: lib/modules/dynamic-pricing/controllers/class-dynamic-pricing-controller.php:45
+msgid "You are not allowed to do this."
 msgstr ""
 
-#: lib/modules/courses/views/courses/index.php:159 lib/modules/gift-cards/views/gift_cards/_gift_card_row.php:87
-msgid "Delete"
+#: lib/modules/dynamic-pricing/controllers/class-dynamic-pricing-controller.php:54
+msgid "You are not allowed to access this page."
 msgstr ""
 
-#: lib/modules/courses/views/courses/index.php:167
-msgid "No courses found. Click \"+ New Course\" to create one."
+#: lib/modules/dynamic-pricing/controllers/class-dynamic-pricing-controller.php:70
+msgid "No rules data received"
 msgstr ""
 
-#: lib/modules/courses/models/class-course-model.php:84
-msgid "Draft"
-msgstr ""
-
-#: lib/modules/courses/models/class-course-model.php:85
-msgid "Published"
-msgstr ""
-
-#: lib/modules/courses/models/class-course-model.php:86
-msgid "Archived"
-msgstr ""
-
-#: lib/modules/courses/models/class-course-model.php:93
-msgid "Fixed Price"
-msgstr ""
-
-#: lib/modules/courses/models/class-course-model.php:94
-msgid "Per Session (sessions × service price)"
+#: lib/modules/dynamic-pricing/controllers/class-dynamic-pricing-controller.php:90
+msgid "Rules saved successfully"
 msgstr ""
 
 #: lib/modules/dynamic-pricing/helpers/class-dynamic-pricing-booking-helper.php:47
@@ -1128,28 +1105,8 @@ msgstr ""
 msgid "is at least"
 msgstr ""
 
-#: lib/modules/dynamic-pricing/controllers/class-dynamic-pricing-controller.php:45
-msgid "You are not allowed to do this."
-msgstr ""
-
-#: lib/modules/dynamic-pricing/controllers/class-dynamic-pricing-controller.php:54
-msgid "You are not allowed to access this page."
-msgstr ""
-
-#: lib/modules/dynamic-pricing/controllers/class-dynamic-pricing-controller.php:70
-msgid "No rules data received"
-msgstr ""
-
-#: lib/modules/dynamic-pricing/controllers/class-dynamic-pricing-controller.php:90
-msgid "Rules saved successfully"
-msgstr ""
-
-#: lib/modules/dynamic-pricing/controllers/class-dynamic-pricing-controller.php:122
-msgid "No rule ID provided"
-msgstr ""
-
-#: lib/modules/dynamic-pricing/controllers/class-dynamic-pricing-controller.php:130
-msgid "Rule deleted successfully"
+#: lib/modules/dynamic-pricing/views/condition_item.php:127
+msgid "No options available"
 msgstr ""
 
 #: lib/modules/dynamic-pricing/views/condition_item.php:30
@@ -1166,30 +1123,6 @@ msgstr ""
 
 #: lib/modules/dynamic-pricing/views/condition_item.php:85 lib/modules/dynamic-pricing/views/condition_item.php:102
 msgid "End"
-msgstr ""
-
-#: lib/modules/dynamic-pricing/views/condition_item.php:127
-msgid "No options available"
-msgstr ""
-
-#: lib/modules/dynamic-pricing/views/rule_item.php:49
-msgid "Rule Name"
-msgstr ""
-
-#: lib/modules/dynamic-pricing/views/rule_item.php:58
-msgid "Modifier"
-msgstr ""
-
-#: lib/modules/dynamic-pricing/views/rule_item.php:73 lib/modules/gift-cards/views/gift_cards/transactions.php:72 lib/modules/gift-cards/models/gift_card_transaction_model.php:39
-msgid "Amount"
-msgstr ""
-
-#: lib/modules/dynamic-pricing/views/rule_item.php:91
-msgid "Apply to"
-msgstr ""
-
-#: lib/modules/dynamic-pricing/views/rule_item.php:99
-msgid "Multiply"
 msgstr ""
 
 #: lib/modules/dynamic-pricing/views/rule_item.php:100
@@ -1240,8 +1173,24 @@ msgstr ""
 msgid "Delete Rule"
 msgstr ""
 
-#: lib/modules/dynamic-pricing/views/settings.php:8
-msgid "Pricing Rules"
+#: lib/modules/dynamic-pricing/views/rule_item.php:49
+msgid "Rule Name"
+msgstr ""
+
+#: lib/modules/dynamic-pricing/views/rule_item.php:58
+msgid "Modifier"
+msgstr ""
+
+#: lib/modules/dynamic-pricing/views/rule_item.php:73 lib/modules/gift-cards/models/gift_card_transaction_model.php:38
+msgid "Amount"
+msgstr ""
+
+#: lib/modules/dynamic-pricing/views/rule_item.php:91
+msgid "Apply to"
+msgstr ""
+
+#: lib/modules/dynamic-pricing/views/rule_item.php:99
+msgid "Multiply"
 msgstr ""
 
 #: lib/modules/dynamic-pricing/views/settings.php:14
@@ -1260,551 +1209,813 @@ msgstr ""
 msgid "Save Rules"
 msgstr ""
 
-#: lib/modules/gift-cards/class-gift-cards-module.php:313 lib/modules/gift-cards/controllers/gift_cards_controller.php:516
+#: lib/modules/dynamic-pricing/views/settings.php:8
+msgid "Pricing Rules"
+msgstr ""
+
+#: lib/modules/gift-cards/class-gift-cards-module.php:96
+msgid "<strong>LatePoint+</strong> now includes gift cards, but the separate <strong>LatePoint Gift Cards</strong> plugin is still active. Deactivate the separate plugin (your gift cards and sales are kept) so the LatePoint+ Gift Cards module can run."
+msgstr ""
+
+#: lib/modules/gift-cards/controllers/gift_card_offers_controller.php:54
+msgid "Enter a name, a price and a value greater than 0."
+msgstr ""
+
+#: lib/modules/gift-cards/controllers/gift_card_offers_controller.php:59
+msgid "Sales link saved."
+msgstr ""
+
+#: lib/modules/gift-cards/controllers/gift_card_offers_controller.php:70
+msgid "You already have gift cards on sale."
+msgstr ""
+
+#: lib/modules/gift-cards/controllers/gift_card_offers_controller.php:76
 #, php-format
-msgid "Gift card applied! Available balance: %s"
+msgid "%s Gift Card"
 msgstr ""
 
-#: lib/modules/gift-cards/helpers/gift_cards_feature_helper.php:101
-msgid "Gift card applied!"
+#: lib/modules/gift-cards/controllers/gift_card_offers_controller.php:83
+msgid "Three gift cards added."
 msgstr ""
 
-#: lib/modules/gift-cards/helpers/gift_cards_feature_helper.php:102 lib/modules/gift-cards/controllers/gift_cards_controller.php:542
+#: lib/modules/gift-cards/controllers/gift_card_offers_controller.php:90
+msgid "Sales link deleted."
+msgstr ""
+
+#: lib/modules/gift-cards/controllers/gift_card_offers_controller.php:96
+msgid "Sales link not found."
+msgstr ""
+
+#: lib/modules/gift-cards/controllers/gift_cards_controller.php:106
+msgid "Gift card created."
+msgstr ""
+
+#: lib/modules/gift-cards/controllers/gift_cards_controller.php:134
+msgid "The balance changed while you were editing. Reload the card and try again."
+msgstr ""
+
+#: lib/modules/gift-cards/controllers/gift_cards_controller.php:143
+msgid "Manual balance adjustment by admin"
+msgstr ""
+
+#: lib/modules/gift-cards/controllers/gift_cards_controller.php:162
+msgid "Gift card updated."
+msgstr ""
+
+#: lib/modules/gift-cards/controllers/gift_cards_controller.php:188
+msgid "This gift card has history, so it was switched off instead of deleted."
+msgstr ""
+
+#: lib/modules/gift-cards/controllers/gift_cards_controller.php:192
+msgid "Failed to delete gift card."
+msgstr ""
+
+#: lib/modules/gift-cards/controllers/gift_cards_controller.php:196
+msgid "Gift card deleted."
+msgstr ""
+
+#: lib/modules/gift-cards/controllers/gift_cards_controller.php:230
+msgid "Quantity must be between 1 and 100."
+msgstr ""
+
+#: lib/modules/gift-cards/controllers/gift_cards_controller.php:251
+msgid "Failed to create gift cards."
+msgstr ""
+
+#: lib/modules/gift-cards/controllers/gift_cards_controller.php:258
+#, php-format
+msgid "%d gift cards created."
+msgstr ""
+
+#: lib/modules/gift-cards/controllers/gift_cards_controller.php:330
 msgid "Gift card removed."
 msgstr ""
 
-#: lib/modules/gift-cards/helpers/gift_cards_feature_helper.php:104
-msgid "Invalid gift card code."
+#: lib/modules/gift-cards/controllers/gift_cards_controller.php:350
+msgid "ID"
 msgstr ""
 
-#: lib/modules/gift-cards/helpers/gift_cards_feature_helper.php:188 lib/modules/gift-cards/helpers/gift_cards_feature_helper.php:234
+#: lib/modules/gift-cards/controllers/gift_cards_controller.php:352 lib/modules/gift-cards/views/gift_cards/index.php:65 lib/modules/gift-cards/views/gift_cards/index.php:85
+msgid "Name"
+msgstr ""
+
+#: lib/modules/gift-cards/controllers/gift_cards_controller.php:353
+msgid "Initial Balance"
+msgstr ""
+
+#: lib/modules/gift-cards/controllers/gift_cards_controller.php:354
+msgid "Current Balance"
+msgstr ""
+
+#: lib/modules/gift-cards/controllers/gift_cards_controller.php:356
+msgid "Expires At"
+msgstr ""
+
+#: lib/modules/gift-cards/controllers/gift_cards_controller.php:357
+msgid "Created At"
+msgstr ""
+
+#: lib/modules/gift-cards/controllers/gift_cards_controller.php:99 lib/modules/gift-cards/controllers/gift_cards_controller.php:233
+msgid "Value must be greater than 0."
+msgstr ""
+
+#: lib/modules/gift-cards/helpers/gift_card_sales_helper.php:107
 #, php-format
-msgid "Gift Card (%s)"
+msgid "Sold online to %s"
 msgstr ""
 
-#: lib/modules/gift-cards/helpers/gift_cards_feature_helper.php:191
-msgid "GIFT CARD APPLIED"
-msgstr ""
-
-#: lib/modules/gift-cards/helpers/gift_cards_feature_helper.php:194
+#: lib/modules/gift-cards/helpers/gift_card_sales_helper.php:178
 #, php-format
-msgid "Balance after this order: %s"
+msgid "Code: %s"
 msgstr ""
 
-#: lib/modules/gift-cards/helpers/gift_cards_feature_helper.php:297
-msgid "The gift card on this order can no longer be used. Please remove it or use another payment method."
-msgstr ""
-
-#: lib/modules/gift-cards/helpers/gift_cards_feature_helper.php:309
-msgid "Payment completed using gift card."
-msgstr ""
-
-#: lib/modules/gift-cards/helpers/gift_cards_feature_helper.php:452
+#: lib/modules/gift-cards/helpers/gift_card_sales_helper.php:180
 #, php-format
-msgid "[%s] Gift card payment needs attention"
+msgid "Value: %s"
 msgstr ""
 
-#: lib/modules/gift-cards/helpers/gift_cards_feature_helper.php:455
-msgid "Order #%1\\$d was created with gift card %2\\$s (credit %3\\$s) but the credit could not be taken, for example because the card was used by another order at the same time.\\n\\nPlease review the order and collect the payment or cancel it."
-msgstr ""
-
-#: lib/modules/gift-cards/helpers/gift_cards_feature_helper.php:487
+#: lib/modules/gift-cards/helpers/gift_card_sales_helper.php:184
 #, php-format
-msgid "Order #%d cancelled or refunded"
+msgid "Use by: %s"
 msgstr ""
 
-#: lib/modules/gift-cards/helpers/gift_cards_feature_helper.php:517
-msgid "Gift Card Used:"
+#: lib/modules/gift-cards/helpers/gift_card_sales_helper.php:188
+#, php-format
+msgid "View or print the digital gift card: %s"
 msgstr ""
 
-#: lib/modules/gift-cards/helpers/gift_cards_feature_helper.php:524
-msgid "Return the gift card credit used on this order to the card?"
+#: lib/modules/gift-cards/helpers/gift_card_sales_helper.php:190
+#, php-format
+msgid "Enter the code at checkout when you book: %s"
 msgstr ""
 
-#: lib/modules/gift-cards/helpers/gift_cards_feature_helper.php:528
-msgid "Return credit to gift card"
+#: lib/modules/gift-cards/helpers/gift_card_sales_helper.php:195
+#, php-format
+msgid "Your gift card from %s"
 msgstr ""
 
-#: lib/modules/gift-cards/helpers/gift_cards_feature_helper.php:562
-msgid "Your Gift Cards"
+#: lib/modules/gift-cards/helpers/gift_card_sales_helper.php:198
+#, php-format
+msgid "Thank you for your purchase. We have also emailed this gift card to %s."
 msgstr ""
 
-#: lib/modules/gift-cards/helpers/gift_cards_feature_helper.php:566 lib/modules/gift-cards/controllers/gift_cards_controller.php:559 lib/modules/gift-cards/views/gift_cards/index.php:61
-msgid "Code"
+#: lib/modules/gift-cards/helpers/gift_card_sales_helper.php:199
+msgid "Thank you for your purchase."
 msgstr ""
 
-#: lib/modules/gift-cards/helpers/gift_cards_feature_helper.php:567
-msgid "Balance"
+#: lib/modules/gift-cards/helpers/gift_card_sales_helper.php:204
+#, php-format
+msgid "%1$s has sent you a gift card for %2$s."
 msgstr ""
 
-#: lib/modules/gift-cards/helpers/gift_cards_feature_helper.php:569 lib/modules/gift-cards/views/gift_cards/index.php:66 lib/modules/gift-cards/views/gift_cards/index.php:99
-msgid "Expires"
+#: lib/modules/gift-cards/helpers/gift_card_sales_helper.php:210
+#, php-format
+msgid "A gift card for you from %s"
 msgstr ""
 
-#: lib/modules/gift-cards/helpers/gift_cards_feature_helper.php:585
-msgid "Never"
+#: lib/modules/gift-cards/helpers/gift_card_sales_helper.php:245
+msgid "We could not start your order. Please try again."
 msgstr ""
 
-#: lib/modules/gift-cards/helpers/gift_cards_feature_helper.php:597
-msgid "No gift cards found."
+#: lib/modules/gift-cards/helpers/gift_card_sales_helper.php:279 lib/modules/gift-cards/helpers/gift_cards_feature_helper.php:304 lib/modules/gift-cards/views/gift_card_offers/index.php:107
+msgid "Gift card"
 msgstr ""
 
-#: lib/modules/gift-cards/helpers/gift_cards_helper.php:32
-msgid "This gift card code is not valid or cannot be used."
+#: lib/modules/gift-cards/helpers/gift_card_sales_helper.php:420
+msgid "View your gift card"
 msgstr ""
 
-#: lib/modules/gift-cards/helpers/gift_cards_helper.php:40
-msgid "Too many attempts. Please wait a few minutes and try again."
+#: lib/modules/gift-cards/helpers/gift_card_sales_helper.php:439
+msgid "This gift card is no longer on sale."
 msgstr ""
 
-#: lib/modules/gift-cards/helpers/gift_cards_helper.php:218
-msgid "Please sign in to the account this gift card belongs to."
+#: lib/modules/gift-cards/helpers/gift_card_sales_helper.php:444
+msgid "Online purchase is not available right now. Please contact us."
 msgstr ""
 
-#: lib/modules/gift-cards/helpers/gift_cards_helper.php:403 lib/modules/gift-cards/helpers/gift_cards_helper.php:521
+#: lib/modules/gift-cards/helpers/gift_card_sales_helper.php:465
+msgid "Your session expired. Please try again."
+msgstr ""
+
+#: lib/modules/gift-cards/helpers/gift_card_sales_helper.php:467
+msgid "Please enter your name and a valid email address."
+msgstr ""
+
+#: lib/modules/gift-cards/helpers/gift_card_sales_helper.php:469
+msgid "The recipient email address is not valid."
+msgstr ""
+
+#: lib/modules/gift-cards/helpers/gift_card_sales_helper.php:471 lib/modules/gift-cards/helpers/gift_cards_helper.php:152 lib/modules/gift-cards/helpers/gift_cards_helper.php:577
+msgid "Too many attempts. Please try again in 15 minutes."
+msgstr ""
+
+#: lib/modules/gift-cards/helpers/gift_cards_feature_helper.php:133
+msgid "Copied."
+msgstr ""
+
+#: lib/modules/gift-cards/helpers/gift_cards_feature_helper.php:168 lib/modules/gift-cards/controllers/gift_cards_controller.php:314
+msgid "Please enter a gift card code."
+msgstr ""
+
+#: lib/modules/gift-cards/helpers/gift_cards_feature_helper.php:193
+#, php-format
+msgid "%1$s applied: %2$s"
+msgstr ""
+
+#: lib/modules/gift-cards/helpers/gift_cards_feature_helper.php:203
+msgid "Have a gift card?"
+msgstr ""
+
+#: lib/modules/gift-cards/helpers/gift_cards_feature_helper.php:205
+msgid "Gift card code"
+msgstr ""
+
+#: lib/modules/gift-cards/helpers/gift_cards_feature_helper.php:310
+msgid "Left to pay"
+msgstr ""
+
+#: lib/modules/gift-cards/helpers/gift_cards_feature_helper.php:336
+msgid "Your gift card balance has changed. Please remove it and apply it again."
+msgstr ""
+
+#: lib/modules/gift-cards/helpers/gift_cards_feature_helper.php:369
 #, php-format
 msgid "Payment for order %s"
 msgstr ""
 
-#: lib/modules/gift-cards/helpers/gift_cards_helper.php:417
-msgid "Gift card payment processed successfully."
+#: lib/modules/gift-cards/helpers/gift_cards_feature_helper.php:391
+msgid "Paid with gift card"
 msgstr ""
 
-#: lib/modules/gift-cards/helpers/gift_cards_helper.php:424
-msgid "Failed to process gift card payment."
+#: lib/modules/gift-cards/helpers/gift_cards_feature_helper.php:529
+msgid "Your Gift Cards"
 msgstr ""
 
-#: lib/modules/gift-cards/helpers/gift_cards_helper.php:468
-msgid "Reserved at checkout"
+#: lib/modules/gift-cards/helpers/gift_cards_feature_helper.php:533 lib/modules/gift-cards/controllers/gift_cards_controller.php:351 lib/modules/gift-cards/views/gift_card_offers/index.php:109
+msgid "Code"
 msgstr ""
 
-#: lib/modules/gift-cards/helpers/gift_cards_helper.php:558
-msgid "Released unused checkout reservation"
+#: lib/modules/gift-cards/helpers/gift_cards_feature_helper.php:534 lib/modules/gift-cards/views/gift_cards/index.php:67 lib/modules/gift-cards/views/gift_cards/index.php:87
+msgid "Balance"
 msgstr ""
 
-#: lib/modules/gift-cards/helpers/gift_cards_helper.php:689
+#: lib/modules/gift-cards/helpers/gift_cards_feature_helper.php:536 lib/modules/gift-cards/views/gift_cards/index.php:69 lib/modules/gift-cards/views/gift_cards/index.php:89
+msgid "Expires"
+msgstr ""
+
+#: lib/modules/gift-cards/helpers/gift_cards_feature_helper.php:552
+msgid "Never"
+msgstr ""
+
+#: lib/modules/gift-cards/helpers/gift_cards_feature_helper.php:564
+msgid "No gift cards found."
+msgstr ""
+
+#: lib/modules/gift-cards/helpers/gift_cards_feature_helper.php:84
+msgid "All Gift Cards"
+msgstr ""
+
+#: lib/modules/gift-cards/helpers/gift_cards_feature_helper.php:89
+msgid "Gift Card Shop"
+msgstr ""
+
+#: lib/modules/gift-cards/helpers/gift_cards_helper.php:171
 #, php-format
-msgid "Credit returned for order #%d"
+msgid "Gift card applied. Balance: %s"
 msgstr ""
 
-#: lib/modules/gift-cards/helpers/gift_cards_helper.php:724
-msgid "Invalid refund amount."
-msgstr ""
-
-#: lib/modules/gift-cards/helpers/gift_cards_helper.php:733
-msgid "Gift card refund processed successfully."
-msgstr ""
-
-#: lib/modules/gift-cards/helpers/gift_cards_helper.php:740
-msgid "Nothing left to refund for this order."
-msgstr ""
-
-#: lib/modules/gift-cards/controllers/gift_cards_controller.php:100 lib/modules/gift-cards/controllers/gift_cards_controller.php:154 lib/modules/gift-cards/controllers/gift_cards_controller.php:242
+#: lib/modules/gift-cards/helpers/gift_cards_helper.php:229 lib/modules/gift-cards/controllers/gift_cards_controller.php:272 lib/modules/gift-cards/controllers/gift_cards_controller.php:290
 msgid "Gift card not found."
 msgstr ""
 
-#: lib/modules/gift-cards/controllers/gift_cards_controller.php:119 lib/modules/gift-cards/controllers/gift_cards_controller.php:336
-msgid "Balance must be greater than 0."
+#: lib/modules/gift-cards/helpers/gift_cards_helper.php:237
+msgid "This gift card is inactive."
 msgstr ""
 
-#: lib/modules/gift-cards/controllers/gift_cards_controller.php:129
-msgid "Gift card created successfully."
+#: lib/modules/gift-cards/helpers/gift_cards_helper.php:244 lib/modules/gift-cards/helpers/gift_cards_helper.php:273
+msgid "This gift card has no remaining balance."
 msgstr ""
 
-#: lib/modules/gift-cards/controllers/gift_cards_controller.php:165
-msgid "Enter the balance adjustment as a number, for example 10 or -5."
+#: lib/modules/gift-cards/helpers/gift_cards_helper.php:251 lib/modules/gift-cards/helpers/gift_cards_helper.php:264
+msgid "This gift card has expired."
 msgstr ""
 
-#: lib/modules/gift-cards/controllers/gift_cards_controller.php:183
-msgid "Manual balance adjustment by admin"
+#: lib/modules/gift-cards/helpers/gift_cards_helper.php:281
+msgid "This gift card is assigned to another customer. Please sign in as that customer."
 msgstr ""
 
-#: lib/modules/gift-cards/controllers/gift_cards_controller.php:187
-msgid "The card details were saved, but the balance was not changed: it cannot go below zero."
+#: lib/modules/gift-cards/helpers/gift_cards_helper.php:415
+msgid "Invalid refund amount."
 msgstr ""
 
-#: lib/modules/gift-cards/controllers/gift_cards_controller.php:195
-msgid "Gift card updated successfully."
-msgstr ""
-
-#: lib/modules/gift-cards/controllers/gift_cards_controller.php:206
-msgid "Order not found."
-msgstr ""
-
-#: lib/modules/gift-cards/controllers/gift_cards_controller.php:212
+#: lib/modules/gift-cards/helpers/gift_cards_helper.php:421
 #, php-format
-msgid "Credit returned manually for order #%d"
+msgid "Refund for order %s"
 msgstr ""
 
-#: lib/modules/gift-cards/controllers/gift_cards_controller.php:219
-msgid "Gift card credit returned."
+#: lib/modules/gift-cards/helpers/gift_cards_helper.php:432
+msgid "Gift card refund processed successfully."
 msgstr ""
 
-#: lib/modules/gift-cards/controllers/gift_cards_controller.php:226
-msgid "There is no gift card credit left to return for this order."
+#: lib/modules/gift-cards/helpers/gift_cards_helper.php:439
+msgid "Failed to process gift card refund."
 msgstr ""
 
-#: lib/modules/gift-cards/controllers/gift_cards_controller.php:253
-msgid "This gift card has payment history, so it was deactivated instead of deleted."
-msgstr ""
-
-#: lib/modules/gift-cards/controllers/gift_cards_controller.php:268
-msgid "Gift card deleted successfully."
-msgstr ""
-
-#: lib/modules/gift-cards/controllers/gift_cards_controller.php:273
-msgid "Failed to delete gift card."
-msgstr ""
-
-#: lib/modules/gift-cards/controllers/gift_cards_controller.php:324
-msgid "The expiry date is not valid."
-msgstr ""
-
-#: lib/modules/gift-cards/controllers/gift_cards_controller.php:331
-msgid "Quantity must be between 1 and 100."
-msgstr ""
-
-#: lib/modules/gift-cards/controllers/gift_cards_controller.php:362
+#: lib/modules/gift-cards/helpers/gift_cards_helper.php:598
 #, php-format
-msgid "%d gift cards created successfully."
+msgid "Payment for order #%s"
 msgstr ""
 
-#: lib/modules/gift-cards/controllers/gift_cards_controller.php:370
-msgid "Failed to create gift cards."
+#: lib/modules/gift-cards/helpers/gift_cards_helper.php:603
+msgid "Could not take the full amount"
 msgstr ""
 
-#: lib/modules/gift-cards/controllers/gift_cards_controller.php:385
-msgid "Please enter a gift card code."
-msgstr ""
-
-#: lib/modules/gift-cards/controllers/gift_cards_controller.php:558 lib/modules/gift-cards/views/gift_cards/index.php:60 lib/modules/gift-cards/views/gift_cards/index.php:72
-msgid "ID"
-msgstr ""
-
-#: lib/modules/gift-cards/controllers/gift_cards_controller.php:560 lib/modules/gift-cards/views/gift_cards/index.php:62 lib/modules/gift-cards/views/gift_cards/index.php:95
-msgid "Name"
-msgstr ""
-
-#: lib/modules/gift-cards/controllers/gift_cards_controller.php:561 lib/modules/gift-cards/views/gift_cards/form.php:99 lib/modules/gift-cards/views/gift_cards/index.php:63
-msgid "Initial Balance"
-msgstr ""
-
-#: lib/modules/gift-cards/controllers/gift_cards_controller.php:562 lib/modules/gift-cards/views/gift_cards/form.php:108 lib/modules/gift-cards/views/gift_cards/index.php:64
-msgid "Current Balance"
-msgstr ""
-
-#: lib/modules/gift-cards/controllers/gift_cards_controller.php:564
-msgid "Expires At"
-msgstr ""
-
-#: lib/modules/gift-cards/controllers/gift_cards_controller.php:565
-msgid "Created At"
-msgstr ""
-
-#: lib/modules/gift-cards/views/gift_cards/_gift_card_row.php:80
-msgid "Transactions"
-msgstr ""
-
-#: lib/modules/gift-cards/views/gift_cards/_gift_card_row.php:88 lib/modules/gift-cards/views/gift_cards/form.php:195
-msgid "Are you sure you want to delete this gift card?"
-msgstr ""
-
-#: lib/modules/gift-cards/views/gift_cards/bulk_generate.php:19
-msgid "Bulk Generate Gift Cards"
-msgstr ""
-
-#: lib/modules/gift-cards/views/gift_cards/bulk_generate.php:26
-msgid "Generate multiple gift cards at once with the same initial balance."
-msgstr ""
-
-#: lib/modules/gift-cards/views/gift_cards/bulk_generate.php:31
-msgid "Number of Gift Cards"
-msgstr ""
-
-#: lib/modules/gift-cards/views/gift_cards/bulk_generate.php:33
-msgid "Maximum 100 gift cards per batch."
-msgstr ""
-
-#: lib/modules/gift-cards/views/gift_cards/bulk_generate.php:36
-msgid "Balance per Card"
-msgstr ""
-
-#: lib/modules/gift-cards/views/gift_cards/bulk_generate.php:40
-msgid "Code Prefix (Optional)"
-msgstr ""
-
-#: lib/modules/gift-cards/views/gift_cards/bulk_generate.php:40
-msgid "e.g., HOLIDAY, PROMO"
-msgstr ""
-
-#: lib/modules/gift-cards/views/gift_cards/bulk_generate.php:42
-msgid "Codes will be generated as PREFIX-XXXXXXXX."
-msgstr ""
-
-#: lib/modules/gift-cards/views/gift_cards/bulk_generate.php:44
-msgid "Expiration Date (Optional)"
-msgstr ""
-
-#: lib/modules/gift-cards/views/gift_cards/bulk_generate.php:44
-msgid "Leave empty for no expiration"
-msgstr ""
-
-#: lib/modules/gift-cards/views/gift_cards/bulk_generate.php:47
-msgid "Preview"
-msgstr ""
-
-#: lib/modules/gift-cards/views/gift_cards/bulk_generate.php:57
+#: lib/modules/gift-cards/helpers/gift_cards_helper.php:643
 #, php-format
-msgid "You will create %1$s gift cards with %2$s balance each."
+msgid "Refund for order #%s"
 msgstr ""
 
-#: lib/modules/gift-cards/views/gift_cards/bulk_generate.php:67
-#, php-format
-msgid "Total value: %s"
-msgstr ""
-
-#: lib/modules/gift-cards/views/gift_cards/bulk_generate.php:78
-msgid "Generate Gift Cards"
-msgstr ""
-
-#: lib/modules/gift-cards/views/gift_cards/bulk_generate.php:85
-msgid "Generated Gift Cards"
-msgstr ""
-
-#: lib/modules/gift-cards/views/gift_cards/bulk_generate.php:93
-msgid "Gift Card Codes:"
-msgstr ""
-
-#: lib/modules/gift-cards/views/gift_cards/bulk_generate.php:101
-msgid "Copy All Codes"
-msgstr ""
-
-#: lib/modules/gift-cards/views/gift_cards/form.php:25 lib/modules/gift-cards/views/gift_cards/form.php:187
-msgid "Create Gift Card"
-msgstr ""
-
-#: lib/modules/gift-cards/views/gift_cards/form.php:27
-msgid "Edit Gift Card"
-msgstr ""
-
-#: lib/modules/gift-cards/views/gift_cards/form.php:37
-msgid "Gift Card ID:"
-msgstr ""
-
-#: lib/modules/gift-cards/views/gift_cards/form.php:41
-msgid "Times Used"
-msgstr ""
-
-#: lib/modules/gift-cards/views/gift_cards/form.php:50
-msgid "Total Charged"
-msgstr ""
-
-#: lib/modules/gift-cards/views/gift_cards/form.php:62
-msgid "Total Refunded"
-msgstr ""
-
-#: lib/modules/gift-cards/views/gift_cards/form.php:78
-msgid "General Information"
-msgstr ""
-
-#: lib/modules/gift-cards/views/gift_cards/form.php:84
-msgid "Gift Card Code"
-msgstr ""
-
-#: lib/modules/gift-cards/views/gift_cards/form.php:87
-msgid "Unique code that customers will enter at checkout."
-msgstr ""
-
-#: lib/modules/gift-cards/views/gift_cards/form.php:90
-msgid "Name (Optional)"
-msgstr ""
-
-#: lib/modules/gift-cards/views/gift_cards/form.php:90
-msgid "e.g., Birthday Gift for John"
-msgstr ""
-
-#: lib/modules/gift-cards/views/gift_cards/form.php:105
-msgid "A new card starts with its initial balance."
-msgstr ""
-
-#: lib/modules/gift-cards/views/gift_cards/form.php:117
-msgid "Adjust Balance (optional)"
-msgstr ""
-
-#: lib/modules/gift-cards/views/gift_cards/form.php:117
-msgid "e.g. 10 or -5"
-msgstr ""
-
-#: lib/modules/gift-cards/views/gift_cards/form.php:120
-msgid "Reason"
-msgstr ""
-
-#: lib/modules/gift-cards/views/gift_cards/form.php:124
-msgid "Adds (or, with a minus sign, removes) credit and records it in the card history. The balance itself cannot be typed over, so it never overwrites credit spent in the meantime."
-msgstr ""
-
-#: lib/modules/gift-cards/views/gift_cards/form.php:135
-msgid "Time Restrictions"
-msgstr ""
-
-#: lib/modules/gift-cards/views/gift_cards/form.php:138
-msgid "You can set an expiration date for when this gift card expires. Leaving it blank will allow it to be used indefinitely."
-msgstr ""
-
-#: lib/modules/gift-cards/views/gift_cards/form.php:147
-msgid "Expiration Date"
-msgstr ""
-
-#: lib/modules/gift-cards/views/gift_cards/form.php:153
-msgid "Usage Constraints"
-msgstr ""
-
-#: lib/modules/gift-cards/views/gift_cards/form.php:159
-msgid "Assign to Customer (Optional)"
-msgstr ""
-
-#: lib/modules/gift-cards/views/gift_cards/form.php:159
-msgid "Any customer can use"
-msgstr ""
-
-#: lib/modules/gift-cards/views/gift_cards/form.php:161
-msgid "Customer ID (Optional)"
-msgstr ""
-
-#: lib/modules/gift-cards/views/gift_cards/form.php:166
-msgid "Notes (Optional)"
-msgstr ""
-
-#: lib/modules/gift-cards/views/gift_cards/form.php:166
-msgid "Internal notes..."
-msgstr ""
-
-#: lib/modules/gift-cards/views/gift_cards/form.php:177
-msgid "View All Transactions"
-msgstr ""
-
-#: lib/modules/gift-cards/views/gift_cards/form.php:200
-msgid "Delete Gift Card"
-msgstr ""
-
-#: lib/modules/gift-cards/views/gift_cards/index.php:31 lib/modules/gift-cards/views/gift_cards/index.php:109
-msgid "Showing"
-msgstr ""
-
-#: lib/modules/gift-cards/views/gift_cards/index.php:31 lib/modules/gift-cards/views/gift_cards/index.php:109
-msgid "of"
-msgstr ""
-
-#: lib/modules/gift-cards/views/gift_cards/index.php:40
-msgid "Export CSV"
-msgstr ""
-
-#: lib/modules/gift-cards/views/gift_cards/index.php:46
-msgid "Bulk Generate"
-msgstr ""
-
-#: lib/modules/gift-cards/views/gift_cards/index.php:51 lib/modules/gift-cards/views/gift_cards/index.php:163
-msgid "Add Gift Card"
-msgstr ""
-
-#: lib/modules/gift-cards/views/gift_cards/index.php:67 lib/modules/gift-cards/views/gift_cards/index.php:100
-msgid "Created On"
-msgstr ""
-
-#: lib/modules/gift-cards/views/gift_cards/index.php:74
-msgid "Search by Code"
-msgstr ""
-
-#: lib/modules/gift-cards/views/gift_cards/index.php:79
-msgid "Show All"
-msgstr ""
-
-#: lib/modules/gift-cards/views/gift_cards/index.php:112
-msgid "Page:"
-msgstr ""
-
-#: lib/modules/gift-cards/views/gift_cards/index.php:128
-msgid "Total Gift Cards"
-msgstr ""
-
-#: lib/modules/gift-cards/views/gift_cards/index.php:135 lib/modules/gift-cards/models/gift_card_model.php:63
-msgid "Active"
-msgstr ""
-
-#: lib/modules/gift-cards/views/gift_cards/index.php:142
-msgid "Total Active Balance"
-msgstr ""
-
-#: lib/modules/gift-cards/views/gift_cards/index.php:159
-msgid "No Gift Cards Found"
-msgstr ""
-
-#: lib/modules/gift-cards/views/gift_cards/transactions.php:21
-#, php-format
-msgid "Transactions for %s"
-msgstr ""
-
-#: lib/modules/gift-cards/views/gift_cards/transactions.php:36
-msgid "Initial Balance:"
-msgstr ""
-
-#: lib/modules/gift-cards/views/gift_cards/transactions.php:41
-msgid "Current Balance:"
-msgstr ""
-
-#: lib/modules/gift-cards/views/gift_cards/transactions.php:46
-msgid "Status:"
-msgstr ""
-
-#: lib/modules/gift-cards/views/gift_cards/transactions.php:57
-msgid "Transaction History"
-msgstr ""
-
-#: lib/modules/gift-cards/views/gift_cards/transactions.php:69
-msgid "Type"
-msgstr ""
-
-#: lib/modules/gift-cards/views/gift_cards/transactions.php:75
-msgid "Order"
-msgstr ""
-
-#: lib/modules/gift-cards/views/gift_cards/transactions.php:132
-msgid "No transactions found for this gift card."
-msgstr ""
-
-#: lib/modules/gift-cards/views/gift_cards/transactions.php:144
-msgid "Back to Gift Card"
-msgstr ""
-
-#: lib/modules/gift-cards/models/gift_card_model.php:64
-msgid "Inactive"
-msgstr ""
-
-#: lib/modules/gift-cards/models/gift_card_model.php:65
-msgid "Depleted"
-msgstr ""
-
-#: lib/modules/gift-cards/models/gift_card_model.php:66
-msgid "Expired"
-msgstr ""
-
-#: lib/modules/gift-cards/models/gift_card_model.php:593
+#: lib/modules/gift-cards/models/gift_card_model.php:441
 msgid "Initial gift card load"
 msgstr ""
 
-#: lib/modules/gift-cards/models/gift_card_transaction_model.php:54
+#: lib/modules/gift-cards/models/gift_card_model.php:57
+msgid "Active"
+msgstr ""
+
+#: lib/modules/gift-cards/models/gift_card_model.php:58
+msgid "Inactive"
+msgstr ""
+
+#: lib/modules/gift-cards/models/gift_card_model.php:59
+msgid "Depleted"
+msgstr ""
+
+#: lib/modules/gift-cards/models/gift_card_model.php:60
+msgid "Expired"
+msgstr ""
+
+#: lib/modules/gift-cards/models/gift_card_transaction_model.php:53
 msgid "Charge"
 msgstr ""
 
-#: lib/modules/gift-cards/models/gift_card_transaction_model.php:55
+#: lib/modules/gift-cards/models/gift_card_transaction_model.php:54
 msgid "Refund"
 msgstr ""
 
-#: lib/modules/gift-cards/models/gift_card_transaction_model.php:56
+#: lib/modules/gift-cards/models/gift_card_transaction_model.php:55
 msgid "Adjustment"
 msgstr ""
 
-#: lib/modules/gift-cards/models/gift_card_transaction_model.php:57
+#: lib/modules/gift-cards/models/gift_card_transaction_model.php:56
 msgid "Initial Load"
 msgstr ""
 
+#: lib/modules/gift-cards/views/gift_card_offers/form.php:21 lib/modules/gift-cards/views/gift_card_offers/index.php:36
+msgid "New sales link"
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_card_offers/form.php:21
+msgid "Edit sales link"
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_card_offers/form.php:28
+msgid "Name buyers see"
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_card_offers/form.php:37
+msgid "Credit on the card"
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_card_offers/form.php:43
+msgid "Valid for days (0 = no expiry)"
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_card_offers/form.php:49 lib/modules/gift-cards/views/gift_card_offers/index.php:47
+msgid "On sale"
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_card_offers/form.php:50 lib/modules/gift-cards/views/gift_card_offers/index.php:47
+msgid "Off"
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_card_offers/form.php:56
+msgid "Save sales link"
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_card_offers/index.php:101
+msgid "Recent sales"
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_card_offers/index.php:106
+msgid "Buyer"
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_card_offers/index.php:108 lib/modules/gift-cards/views/gift_card_offers/index.php:119
+msgid "Paid"
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_card_offers/index.php:124
+msgid "Cancelled"
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_card_offers/index.php:17
+msgid "Buyers cannot pay yet: turn on an online payment processor under Settings → Payments. Until then the links show \"not available\"."
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_card_offers/index.php:23
+msgid "Gift card shop"
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_card_offers/index.php:24
+msgid "Paste this shortcode into any page to show the cards below for customers to buy."
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_card_offers/index.php:27
+msgid "Shortcode"
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_card_offers/index.php:28 lib/modules/gift-cards/views/gift_cards/form.php:42
+msgid "Copy"
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_card_offers/index.php:33
+msgid "Share a link. Each paid purchase creates a new gift card code and emails it to the buyer."
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_card_offers/index.php:52
+#, php-format
+msgid "%1$s buys %2$s of credit"
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_card_offers/index.php:55
+#, php-format
+msgid "%d days"
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_card_offers/index.php:60
+msgid "Sales link"
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_card_offers/index.php:61
+msgid "Copy link"
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_card_offers/index.php:68
+msgid "Delete this sales link? Cards already sold keep working."
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_card_offers/index.php:77
+msgid "No gift cards on sale yet"
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_card_offers/index.php:78
+msgid "Start with three ready-made amounts, or create your own. You can edit them any time."
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_card_offers/index.php:88
+#, php-format
+msgid "Add %1$s, %2$s and %3$s cards"
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_card_offers/public_buy.php:35
+#, php-format
+msgid "%s of booking credit"
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_card_offers/public_buy.php:38
+#, php-format
+msgid "valid for %d days"
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_card_offers/public_buy.php:50
+msgid "First name"
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_card_offers/public_buy.php:52
+msgid "Last name"
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_card_offers/public_buy.php:55
+msgid "Your email"
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_card_offers/public_buy.php:58
+msgid "Sending it to someone? (optional)"
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_card_offers/public_buy.php:59
+msgid "Their name"
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_card_offers/public_buy.php:61
+msgid "Their email"
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_card_offers/public_buy.php:63
+msgid "Message"
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_card_offers/public_buy.php:66
+msgid "Continue to payment"
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_card_offers/public_buy.php:67
+msgid "The gift card code is emailed as soon as payment is complete."
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_card_offers/public_card.php:100
+msgid "Gift card unavailable"
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_card_offers/public_card.php:101
+msgid "This link is not valid, or the purchase was cancelled. Please contact us."
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_card_offers/public_card.php:35
+#, php-format
+msgid "Use by %s"
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_card_offers/public_card.php:37
+msgid "No expiry date"
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_card_offers/public_card.php:48
+#, php-format
+msgid "For %1$s, from %2$s"
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_card_offers/public_card.php:60
+msgid "This card has been switched off."
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_card_offers/public_card.php:63
+#, php-format
+msgid "Balance left: %s"
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_card_offers/public_card.php:68
+msgid "Copy code"
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_card_offers/public_card.php:69
+msgid "Print"
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_card_offers/public_card.php:71
+msgid "Enter the code at checkout when you book."
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_card_offers/public_card.php:71
+msgid "Book now"
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_card_offers/public_card.php:76
+msgid "Copied"
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_card_offers/public_card.php:93
+msgid "Waiting for payment"
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_card_offers/public_card.php:94
+msgid "Your gift card appears here as soon as payment is complete."
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_card_offers/public_card.php:96
+msgid "Pay now"
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_card_offers/shop.php:13
+msgid "Gift cards are not on sale right now."
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_card_offers/shop.php:29
+#, php-format
+msgid "Digital code, valid for %d days"
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_card_offers/shop.php:30
+msgid "Digital code, no expiry"
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_card_offers/shop.php:36
+#, php-format
+msgid "Buy for %s"
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_cards/bulk_generate.php:15 lib/modules/gift-cards/views/gift_cards/index.php:51
+msgid "Bulk generate"
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_cards/bulk_generate.php:22
+msgid "How many (max 100)"
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_cards/bulk_generate.php:26
+msgid "Value of each"
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_cards/bulk_generate.php:32
+msgid "Code prefix"
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_cards/bulk_generate.php:36 lib/modules/gift-cards/views/gift_cards/form.php:75
+msgid "Expires (optional)"
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_cards/bulk_generate.php:45
+msgid "Copy all codes"
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_cards/bulk_generate.php:49
+msgid "Generate"
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_cards/bulk_generate.php:50
+msgid "Done"
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_cards/form.php:26
+msgid "New gift card"
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_cards/form.php:26
+msgid "Edit gift card"
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_cards/form.php:40 lib/modules/gift-cards/views/gift_cards/form.php:40
+msgid "New random code"
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_cards/form.php:48
+msgid "Name (only you see this)"
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_cards/form.php:54 lib/modules/gift-cards/views/gift_cards/index.php:66 lib/modules/gift-cards/views/gift_cards/index.php:86
+msgid "Value"
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_cards/form.php:59 lib/modules/gift-cards/views/gift_cards/transactions.php:21
+msgid "Balance left"
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_cards/form.php:81
+msgid "Only for this customer (optional)"
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_cards/form.php:83
+msgid "Anyone with the code"
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_cards/form.php:91
+msgid "Notes"
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_cards/form.php:96
+msgid "Create gift card"
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_cards/form.php:96
+msgid "Save changes"
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_cards/index.php:109
+#, php-format
+msgid "%d gift card"
+msgid_plural "%d gift cards"
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/modules/gift-cards/views/gift_cards/index.php:123
+msgid "No gift cards match your search"
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_cards/index.php:123
+msgid "No gift cards yet"
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_cards/index.php:124
+msgid "Try a different code or status."
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_cards/index.php:124
+msgid "Add one by hand, or create a sales link so customers can buy them."
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_cards/index.php:21
+msgid "Active cards"
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_cards/index.php:25
+msgid "Unspent balance"
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_cards/index.php:34 lib/modules/gift-cards/views/gift_cards/index.php:34
+msgid "Search by code"
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_cards/index.php:36
+msgid "All statuses"
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_cards/index.php:41
+msgid "Filter"
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_cards/index.php:43
+msgid "Reset"
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_cards/index.php:48
+msgid "Add gift card"
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_cards/index.php:54
+msgid "Export CSV"
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_cards/index.php:92 lib/modules/gift-cards/views/gift_cards/index.php:92
+msgid "History"
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_cards/index.php:96
+msgid "Delete this gift card and its history?"
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_cards/transactions.php:40
+msgid "Open order"
+msgstr ""
+
+#: lib/modules/gift-cards/views/gift_cards/transactions.php:48
+msgid "No history yet."
+msgstr ""
+
+#: lib/modules/quick-button/helpers/class-quick-button-helper.php:104 lib/modules/quick-button/helpers/class-quick-button-helper.php:112
+msgid "New Custom Field"
+msgstr ""
+
+#: lib/modules/quick-button/helpers/class-quick-button-helper.php:46
+msgid "New Service"
+msgstr ""
+
+#: lib/modules/quick-button/helpers/class-quick-button-helper.php:53
+msgid "New Agent"
+msgstr ""
+
+#: lib/modules/quick-button/helpers/class-quick-button-helper.php:60
+msgid "New Customer"
+msgstr ""
+
+#: lib/modules/quick-button/helpers/class-quick-button-helper.php:67
+msgid "New Location"
+msgstr ""
+
+#: lib/modules/quick-button/helpers/class-quick-button-helper.php:74
+msgid "New Category"
+msgstr ""
+
+#: lib/modules/quick-button/helpers/class-quick-button-helper.php:81
+msgid "New Extra"
+msgstr ""
+
+#: lib/modules/quick-button/helpers/class-quick-button-helper.php:88
+msgid "New Process"
+msgstr ""
+
+#: lib/modules/quick-button/helpers/class-quick-button-helper.php:97
+msgid "New Bundle"
+msgstr ""
+
+#: lib/modules/quick-status/helpers/class-quick-status-helper.php:107
+msgid "Failed to update service status"
+msgstr ""
+
+#: lib/modules/quick-status/helpers/class-quick-status-helper.php:50 lib/modules/quick-status/helpers/class-quick-status-helper.php:91 lib/modules/quick-status/helpers/class-quick-status-helper.php:99
+msgid "Disable"
+msgstr ""
+
+#: lib/modules/quick-status/helpers/class-quick-status-helper.php:50 lib/modules/quick-status/helpers/class-quick-status-helper.php:91 lib/modules/quick-status/helpers/class-quick-status-helper.php:99
+msgid "Enable"
+msgstr ""
+
+#: lib/modules/quick-status/helpers/class-quick-status-helper.php:66
+msgid "Unauthorized"
+msgstr ""
+
+#: lib/modules/quick-status/helpers/class-quick-status-helper.php:72
+msgid "Invalid service ID"
+msgstr ""
+
+#: lib/modules/quick-status/helpers/class-quick-status-helper.php:78
+msgid "Service not found"
+msgstr ""
+
+#: lib/modules/quick-status/helpers/class-quick-status-helper.php:85
+msgid "Invalid status"
+msgstr ""
+
+#: lib/modules/quick-status/helpers/class-quick-status-helper.php:92 lib/modules/quick-status/helpers/class-quick-status-helper.php:104
+msgid "Service status updated"
+msgstr ""

@@ -2,8 +2,13 @@
 /**
  * Gift Cards Module
  *
- * Adds gift card functionality to LatePoint - reusable credit balance
- * that customers can use across multiple bookings.
+ * Reusable gift card credit that customers can spend across several bookings, plus
+ * selling gift cards online (offers, a shop shortcode, buyer pages and printable
+ * digital cards).
+ *
+ * A gift card is treated as a payment (store credit), not as a discount: the order
+ * total stays the same, the amount sent to the payment processor is reduced, and the
+ * card is recorded as a LatePoint transaction.
  */
 
 if (!defined('ABSPATH')) {
@@ -12,9 +17,6 @@ if (!defined('ABSPATH')) {
 
 if (!class_exists('OsPlusGiftCardsModule')):
 
-    /**
-     * Gift Cards Module Class
-     */
     class OsPlusGiftCardsModule extends OsPlusModuleBase
     {
 
@@ -26,19 +28,28 @@ if (!class_exists('OsPlusGiftCardsModule')):
         /**
          * Module version
          */
-        protected static $module_version = '1.1.3';
+        protected static $module_version = '1.1.4';
 
         /**
          * Schema version of the gift card tables (bump when register_database_tables changes).
+         * Existing sites that only had the cards and transactions tables get the offers and
+         * purchases tables when this differs from the stored value.
          */
-        const DB_VERSION = '2';
+        const DB_VERSION = '3';
 
         /**
          * Initialize the module
          */
         public static function init()
         {
-            // Define constants for database tables
+            // The standalone "LatePoint Gift Cards" plugin defines the same classes. Running both
+            // would be a fatal error, so the module stands down and says why.
+            if (LatePointPlus::standalone_gift_cards_active()) {
+                add_action('admin_notices', array(__CLASS__, 'standalone_active_notice'));
+                return;
+            }
+
+            // Constants for the database tables and the module folder
             self::define_constants();
 
             // Load models first (they define status constants)
@@ -50,43 +61,56 @@ if (!class_exists('OsPlusGiftCardsModule')):
             // Create / upgrade the tables only when the stored schema version differs.
             self::maybe_create_database_tables();
 
-            // Enqueue admin assets
-            add_action('latepoint_plus_enqueue_admin_assets', array(__CLASS__, 'enqueue_admin_assets'));
+            // Admin assets (LatePoint+ admin hook; the feature helper also hooks LatePoint's own).
+            add_action('latepoint_plus_enqueue_admin_assets', array('OsGiftCardsFeatureHelper', 'enqueue_admin_assets'));
 
-            // Enqueue frontend assets
-            add_action('latepoint_wp_enqueue_scripts', array(__CLASS__, 'enqueue_frontend_assets'));
-
-            // Initialize feature helper hooks
+            // Checkout, admin menu, refunds, selling
             if (class_exists('OsGiftCardsFeatureHelper')) {
                 OsGiftCardsFeatureHelper::init_hooks();
             }
+            if (class_exists('OsGiftCardSalesHelper')) {
+                OsGiftCardSalesHelper::init_hooks();
+            }
 
-            // Housekeeping: expire old cards and release checkout reservations that never became orders.
+            // Housekeeping: mark expired cards and finish gift card sales whose payment
+            // notification was missed.
             add_action('latepoint_plus_gift_cards_maintenance', array(__CLASS__, 'run_maintenance'));
             if (!wp_next_scheduled('latepoint_plus_gift_cards_maintenance')) {
                 wp_schedule_event(time() + 300, 'hourly', 'latepoint_plus_gift_cards_maintenance');
             }
 
-            // Register AJAX interception early for coupon route
+            // Let LatePoint's coupon box accept gift card codes too.
             add_action('wp_ajax_latepoint_route_call', array(__CLASS__, 'intercept_coupon_route'), 1);
             add_action('wp_ajax_nopriv_latepoint_route_call', array(__CLASS__, 'intercept_coupon_route'), 1);
         }
 
         /**
-         * Check if database tables exist and create them if not
+         * Notice shown when the standalone plugin is also active.
+         */
+        public static function standalone_active_notice()
+        {
+            if (!current_user_can('activate_plugins')) {
+                return;
+            }
+            echo '<div class="notice notice-warning"><p>' . wp_kses_post(
+                __('<strong>LatePoint+</strong> now includes gift cards, but the separate <strong>LatePoint Gift Cards</strong> plugin is still active. Deactivate the separate plugin (your gift cards and sales are kept) so the LatePoint+ Gift Cards module can run.', 'latepoint-plus')
+            ) . '</p></div>';
+        }
+
+        /**
+         * Create or upgrade the tables when the stored schema version differs from this build.
          */
         private static function maybe_create_database_tables()
         {
-            // Only look at the database when the stored schema version differs from this
-            // build, instead of running SHOW TABLES on every request.
             if (get_option('latepoint_plus_gift_cards_db_version') === self::DB_VERSION) {
                 return;
             }
 
-            if (class_exists('OsDatabaseHelper')) {
-                OsDatabaseHelper::install_database_for_addons();
-                update_option('latepoint_plus_gift_cards_db_version', self::DB_VERSION, false);
+            require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+            foreach (self::register_database_tables(array()) as $sql) {
+                dbDelta($sql);
             }
+            update_option('latepoint_plus_gift_cards_db_version', self::DB_VERSION, false);
         }
 
         /**
@@ -96,11 +120,17 @@ if (!class_exists('OsPlusGiftCardsModule')):
         {
             global $wpdb;
 
-            if (!defined('LATEPOINT_TABLE_GIFT_CARDS')) {
-                define('LATEPOINT_TABLE_GIFT_CARDS', $wpdb->prefix . 'latepoint_gift_cards');
-            }
-            if (!defined('LATEPOINT_TABLE_GIFT_CARD_TRANSACTIONS')) {
-                define('LATEPOINT_TABLE_GIFT_CARD_TRANSACTIONS', $wpdb->prefix . 'latepoint_gift_card_transactions');
+            $constants = array(
+                'LATEPOINT_TABLE_GIFT_CARDS' => $wpdb->prefix . 'latepoint_gift_cards',
+                'LATEPOINT_TABLE_GIFT_CARD_TRANSACTIONS' => $wpdb->prefix . 'latepoint_gift_card_transactions',
+                'LATEPOINT_TABLE_GIFT_CARD_OFFERS' => $wpdb->prefix . 'latepoint_gift_card_offers',
+                'LATEPOINT_TABLE_GIFT_CARD_PURCHASES' => $wpdb->prefix . 'latepoint_gift_card_purchases',
+                'LATEPOINT_GIFT_CARDS_MODULE_PATH' => LATEPOINT_PLUS_PLUGIN_PATH . 'lib/modules/gift-cards/',
+            );
+            foreach ($constants as $name => $value) {
+                if (!defined($name)) {
+                    define($name, $value);
+                }
             }
         }
 
@@ -109,56 +139,13 @@ if (!class_exists('OsPlusGiftCardsModule')):
          */
         private static function load_models()
         {
-            $models_path = self::get_module_path('models/');
-
-            if (file_exists($models_path . 'gift_card_model.php')) {
-                require_once $models_path . 'gift_card_model.php';
+            self::define_constants();
+            foreach (array('gift_card_model', 'gift_card_transaction_model', 'gift_card_offer_model', 'gift_card_purchase_model') as $model) {
+                $file = LATEPOINT_GIFT_CARDS_MODULE_PATH . 'models/' . $model . '.php';
+                if (file_exists($file)) {
+                    require_once $file;
+                }
             }
-            if (file_exists($models_path . 'gift_card_transaction_model.php')) {
-                require_once $models_path . 'gift_card_transaction_model.php';
-            }
-        }
-
-        /**
-         * Enqueue admin scripts and styles
-         */
-        public static function enqueue_admin_assets()
-        {
-            wp_enqueue_style(
-                'latepoint-plus-gift-cards-admin',
-                LATEPOINT_PLUS_PLUGIN_URL . 'assets/gift-cards/css/gift-cards-admin.css',
-                array(),
-                self::$module_version
-            );
-
-            wp_enqueue_script(
-                'latepoint-plus-gift-cards-admin',
-                LATEPOINT_PLUS_PLUGIN_URL . 'assets/gift-cards/js/gift-cards-admin.js',
-                array('jquery'),
-                self::$module_version,
-                true
-            );
-        }
-
-        /**
-         * Enqueue frontend scripts and styles
-         */
-        public static function enqueue_frontend_assets()
-        {
-            wp_enqueue_style(
-                'latepoint-plus-gift-cards-front',
-                LATEPOINT_PLUS_PLUGIN_URL . 'public/gift-cards/css/gift-cards-front.css',
-                array(),
-                self::$module_version
-            );
-
-            wp_enqueue_script(
-                'latepoint-plus-gift-cards-front',
-                LATEPOINT_PLUS_PLUGIN_URL . 'public/gift-cards/js/gift-cards-front.js',
-                array('jquery'),
-                self::$module_version,
-                true
-            );
         }
 
         /**
@@ -166,160 +153,51 @@ if (!class_exists('OsPlusGiftCardsModule')):
          */
         public static function run_maintenance()
         {
-            if (!class_exists('OsGiftCardModel')) {
-                self::load_models();
-            }
-            if (!class_exists('OsGiftCardsHelper')) {
-                require_once self::get_module_path('helpers/gift_cards_helper.php');
+            self::load_models();
+            foreach (array('gift_cards_helper', 'gift_card_sales_helper') as $helper) {
+                require_once LATEPOINT_GIFT_CARDS_MODULE_PATH . 'helpers/' . $helper . '.php';
             }
             OsGiftCardsHelper::expire_old_cards();
-            OsGiftCardsHelper::release_orphaned_reservations();
+            OsGiftCardSalesHelper::recover_sales();
         }
 
         /**
-         * Resolve the cart UUID for the current request: the LatePoint cart cookie first
-         * (it cannot be spoofed to point at someone else's cart without knowing their
-         * cookie), then explicit params.
-         *
-         * @param array $params Parsed request params.
-         * @return string
-         */
-        private static function resolve_cart_uuid($params)
-        {
-            $cart_uuid = '';
-            if (class_exists('OsCartsHelper') && method_exists('OsCartsHelper', 'get_cart_uuid')) {
-                $cart_uuid = OsCartsHelper::get_cart_uuid() ?: '';
-            } elseif (defined('LATEPOINT_CART_COOKIE') && isset($_COOKIE[LATEPOINT_CART_COOKIE])) {
-                $cart_uuid = sanitize_text_field(wp_unslash($_COOKIE[LATEPOINT_CART_COOKIE]));
-            }
-
-            // Fallback (courses checkout sends it differently).
-            if (empty($cart_uuid)) {
-                if (isset($params['cart']) && is_array($params['cart']) && isset($params['cart']['uuid'])) {
-                    $cart_uuid = sanitize_text_field($params['cart']['uuid']);
-                } elseif (isset($params['cart_uuid'])) {
-                    $cart_uuid = sanitize_text_field($params['cart_uuid']);
-                }
-            }
-
-            return OsGiftCardsHelper::clean_cart_uuid($cart_uuid);
-        }
-
-        /**
-         * Does an ordinary LatePoint coupon with this code exist?
-         */
-        private static function coupon_code_exists($code)
-        {
-            if (!class_exists('OsCouponModel')) {
-                return false;
-            }
-            $coupon = new OsCouponModel();
-            $found = $coupon->where(array('code' => $code))->set_limit(1)->get_results_as_models();
-            return !empty($found) && !empty($found->id);
-        }
-
-        /**
-         * Intercept coupon route to check for gift cards first
+         * If a gift card code is typed into the coupon box, apply it as a gift card.
          */
         public static function intercept_coupon_route()
         {
+            // phpcs:disable WordPress.Security.NonceVerification.Recommended
             $route_name = isset($_REQUEST['route_name']) ? sanitize_text_field(wp_unslash($_REQUEST['route_name'])) : '';
-
-            if ($route_name !== 'coupons__apply') {
+            if ('coupons__apply' !== $route_name) {
                 return;
             }
 
-            // Make sure models/helpers are loaded
-            if (!class_exists('OsGiftCardModel')) {
-                self::load_models();
-            }
+            self::load_models();
             if (!class_exists('OsGiftCardsHelper')) {
-                require_once self::get_module_path('helpers/gift_cards_helper.php');
+                require_once LATEPOINT_GIFT_CARDS_MODULE_PATH . 'helpers/gift_cards_helper.php';
             }
 
-            // Get the coupon code from params
-            $params_raw = isset($_REQUEST['params']) ? wp_unslash($_REQUEST['params']) : '';
             $params = array();
+            $raw = isset($_REQUEST['params']) ? wp_unslash($_REQUEST['params']) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+            if (is_string($raw)) {
+                parse_str($raw, $params);
+            } else {
+                $params = (array) $raw;
+            }
+            // phpcs:enable
 
-            if (is_string($params_raw) && !empty($params_raw)) {
-                parse_str($params_raw, $params);
-            } elseif (is_array($params_raw)) {
-                $params = $params_raw;
+            $code = isset($params['coupon_code']) && is_scalar($params['coupon_code']) ? strtoupper(sanitize_text_field($params['coupon_code'])) : '';
+            if ('' === $code || !OsGiftCardsHelper::find_by_code($code)) {
+                return; // Not a gift card: LatePoint's coupon handling carries on.
             }
 
-            $coupon_code = '';
-
-            if (isset($params['coupon_code'])) {
-                $coupon_code = sanitize_text_field($params['coupon_code']);
-            } elseif (isset($_REQUEST['coupon_code'])) {
-                $coupon_code = sanitize_text_field(wp_unslash($_REQUEST['coupon_code']));
-            }
-
-            if (empty($coupon_code)) {
-                return;
-            }
-
-            $coupon_code = strtoupper(trim($coupon_code));
-
-            $status_error = defined('LATEPOINT_STATUS_ERROR') ? LATEPOINT_STATUS_ERROR : 'error';
-            $status_success = defined('LATEPOINT_STATUS_SUCCESS') ? LATEPOINT_STATUS_SUCCESS : 'success';
-
-            // Anything shaped like one of our codes is subject to the guess limiter.
-            $looks_like_gift_card = OsGiftCardsHelper::looks_like_gift_card_code($coupon_code);
-            if ($looks_like_gift_card && OsGiftCardsHelper::throttle_blocked('apply')) {
-                wp_send_json(array(
-                    'status' => $status_error,
-                    'message' => OsGiftCardsHelper::throttle_message(),
-                ));
-                exit;
-            }
-
-            // Check if it's a gift card code
-            $result = OsGiftCardsHelper::is_gift_card_code($coupon_code);
-
-            if (!$result['is_gift_card']) {
-                // Count a miss against the limiter only when the code is not an ordinary
-                // coupon either (so shoppers using real coupons that happen to look like
-                // gift card codes are never throttled). The coupon system then gives its
-                // own "not found" answer.
-                if ($looks_like_gift_card && !self::coupon_code_exists($coupon_code)) {
-                    OsGiftCardsHelper::throttle_hit('apply');
-                }
-                return;
-            }
-
-            $validation = OsGiftCardsHelper::validate_gift_card_for_use($coupon_code);
-
-            if (!$validation['is_valid']) {
-                OsGiftCardsHelper::throttle_hit('apply');
-                wp_send_json(array(
-                    'status' => $status_error,
-                    'message' => $validation['message'],
-                ));
-                exit;
-            }
-
-            $gift_card = $validation['gift_card'];
-
-            $cart_uuid = self::resolve_cart_uuid($params);
-            if (!empty($cart_uuid)) {
-                OsGiftCardsHelper::apply_gift_card_to_cart($gift_card, $cart_uuid);
-            }
-
-            wp_send_json(array(
-                'status' => $status_success,
-                'is_gift_card' => true,
-                'message' => sprintf(
-                    __('Gift card applied! Available balance: %s', 'latepoint-plus'),
-                    $gift_card->get_formatted_balance()
-                ),
-                'gift_card_code' => esc_html($gift_card->code),
-                'gift_card_balance_formatted' => esc_html($gift_card->get_formatted_balance()),
-                'gift_card_credit_formatted' => class_exists('OsMoneyHelper')
-                    ? esc_html(OsMoneyHelper::format_price($gift_card->current_balance, true, false))
-                    : esc_html(number_format((float) $gift_card->current_balance, 2)),
-            ));
-            exit;
+            $result = OsGiftCardsHelper::apply_code_to_current_cart($code);
+            wp_send_json(
+                array(
+                    'status' => $result['is_valid'] ? 'success' : 'error',
+                    'message' => $result['message'],
+                )
+            );
         }
 
         /**
@@ -331,6 +209,7 @@ if (!class_exists('OsPlusGiftCardsModule')):
         public static function register_database_tables($sqls)
         {
             global $wpdb;
+            self::define_constants();
             $charset_collate = $wpdb->get_charset_collate();
 
             // Gift Cards table
@@ -362,13 +241,52 @@ if (!class_exists('OsPlusGiftCardsModule')):
                 balance_before decimal(20,4) NOT NULL,
                 balance_after decimal(20,4) NOT NULL,
                 transaction_type varchar(20) NOT NULL,
-                reference varchar(80) DEFAULT NULL,
                 notes text,
                 created_at datetime,
                 PRIMARY KEY  (id),
                 KEY gift_card_id_index (gift_card_id),
+                KEY order_id_index (order_id)
+            ) $charset_collate;";
+
+            // Gift cards that can be bought online
+            $sqls[] = "CREATE TABLE " . LATEPOINT_TABLE_GIFT_CARD_OFFERS . " (
+                id mediumint(9) NOT NULL AUTO_INCREMENT,
+                token varchar(40) NOT NULL,
+                name varchar(110) NOT NULL,
+                price decimal(20,4) NOT NULL,
+                value decimal(20,4) NOT NULL,
+                valid_days int(11) NOT NULL DEFAULT 0,
+                status varchar(20) NOT NULL DEFAULT 'active',
+                created_at datetime,
+                updated_at datetime,
+                PRIMARY KEY  (id),
+                UNIQUE KEY token_index (token)
+            ) $charset_collate;";
+
+            // One row per online sale
+            $sqls[] = "CREATE TABLE " . LATEPOINT_TABLE_GIFT_CARD_PURCHASES . " (
+                id mediumint(9) NOT NULL AUTO_INCREMENT,
+                offer_id mediumint(9) NOT NULL,
+                order_id mediumint(9) NOT NULL,
+                invoice_id mediumint(9) NOT NULL,
+                offer_name varchar(110),
+                buyer_name varchar(190),
+                buyer_email varchar(190),
+                recipient_name varchar(190),
+                recipient_email varchar(190),
+                message text,
+                view_token varchar(40),
+                price decimal(20,4) NOT NULL,
+                value decimal(20,4) NOT NULL,
+                valid_days int(11) NOT NULL DEFAULT 0,
+                gift_card_id mediumint(9) DEFAULT NULL,
+                status varchar(20) NOT NULL DEFAULT 'pending',
+                created_at datetime,
+                updated_at datetime,
+                PRIMARY KEY  (id),
                 KEY order_id_index (order_id),
-                KEY reference_index (reference)
+                KEY invoice_id_index (invoice_id),
+                KEY view_token_index (view_token)
             ) $charset_collate;";
 
             return $sqls;

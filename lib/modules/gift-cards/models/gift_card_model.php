@@ -2,51 +2,46 @@
 /**
  * Gift Card Model
  *
- * @package LatePointGiftCards
+ * @package LatePointPlus
  */
 
-if (!defined('ABSPATH')) {
+if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
 /**
  * Class OsGiftCardModel
  */
-class OsGiftCardModel extends OsModel
-{
+class OsGiftCardModel extends OsModel {
 
 	public $id,
-	$code,
-	$name,
-	$initial_balance,
-	$current_balance,
-	$status,
-	$customer_id,
-	$expires_at,
-	$notes,
-	$created_at,
-	$updated_at;
-
-	/** @var array|null Result of the last balance change (success, reason, ...). */
-	public $last_result = null;
+		$code,
+		$name,
+		$initial_balance,
+		$current_balance,
+		$status,
+		$customer_id,
+		$expires_at,
+		$notes,
+		$created_at,
+		$updated_at;
 
 	/**
 	 * Constructor.
 	 *
 	 * @param int $id Gift card ID.
 	 */
-	public function __construct($id = false)
-	{
+	public function __construct( $id = false ) {
 		parent::__construct();
 		$this->table_name = LATEPOINT_TABLE_GIFT_CARDS;
 		$this->nice_names = array(
-			'code' => __('Code', 'latepoint-plus'),
-			'name' => __('Name', 'latepoint-plus'),
-			$this->table_name => __('Gift Card', 'latepoint-plus'),
+			'code'            => __( 'Code', 'latepoint-plus' ),
+			'name'            => __( 'Name', 'latepoint-plus' ),
+			$this->table_name => __( 'Gift Card', 'latepoint-plus' ),
 		);
 
-		if ($id) {
-			$this->load_by_id($id);
+		if ( $id ) {
+			$this->load_by_id( $id );
 		}
 	}
 
@@ -55,15 +50,14 @@ class OsGiftCardModel extends OsModel
 	 *
 	 * @return array
 	 */
-	public static function get_statuses()
-	{
+	public static function get_statuses() {
 		return apply_filters(
 			'latepoint_gift_card_statuses',
 			array(
-				LATEPOINT_GIFT_CARD_STATUS_ACTIVE => __('Active', 'latepoint-plus'),
-				LATEPOINT_GIFT_CARD_STATUS_INACTIVE => __('Inactive', 'latepoint-plus'),
-				LATEPOINT_GIFT_CARD_STATUS_DEPLETED => __('Depleted', 'latepoint-plus'),
-				LATEPOINT_GIFT_CARD_STATUS_EXPIRED => __('Expired', 'latepoint-plus'),
+				LATEPOINT_GIFT_CARD_STATUS_ACTIVE   => __( 'Active', 'latepoint-plus' ),
+				LATEPOINT_GIFT_CARD_STATUS_INACTIVE => __( 'Inactive', 'latepoint-plus' ),
+				LATEPOINT_GIFT_CARD_STATUS_DEPLETED => __( 'Depleted', 'latepoint-plus' ),
+				LATEPOINT_GIFT_CARD_STATUS_EXPIRED  => __( 'Expired', 'latepoint-plus' ),
 			)
 		);
 	}
@@ -73,10 +67,9 @@ class OsGiftCardModel extends OsModel
 	 *
 	 * @return string
 	 */
-	public function get_nice_status()
-	{
+	public function get_nice_status() {
 		$statuses = self::get_statuses();
-		return isset($statuses[$this->status]) ? $statuses[$this->status] : $this->status;
+		return isset( $statuses[ $this->status ] ) ? $statuses[ $this->status ] : $this->status;
 	}
 
 	/**
@@ -84,15 +77,14 @@ class OsGiftCardModel extends OsModel
 	 *
 	 * @return string
 	 */
-	public function get_status_class()
-	{
+	public function get_status_class() {
 		$classes = array(
-			LATEPOINT_GIFT_CARD_STATUS_ACTIVE => 'status-green',
+			LATEPOINT_GIFT_CARD_STATUS_ACTIVE   => 'status-green',
 			LATEPOINT_GIFT_CARD_STATUS_INACTIVE => 'status-grey',
 			LATEPOINT_GIFT_CARD_STATUS_DEPLETED => 'status-red',
-			LATEPOINT_GIFT_CARD_STATUS_EXPIRED => 'status-red',
+			LATEPOINT_GIFT_CARD_STATUS_EXPIRED  => 'status-red',
 		);
-		return isset($classes[$this->status]) ? $classes[$this->status] : '';
+		return isset( $classes[ $this->status ] ) ? $classes[ $this->status ] : '';
 	}
 
 	/**
@@ -101,10 +93,9 @@ class OsGiftCardModel extends OsModel
 	 * @param string $code Gift card code.
 	 * @return OsGiftCardModel|false
 	 */
-	public function load_by_code($code)
-	{
-		$code = strtoupper(trim($code));
-		return $this->where(array('code' => $code))->set_limit(1)->get_results_as_models();
+	public function load_by_code( $code ) {
+		$code = strtoupper( trim( $code ) );
+		return $this->where( array( 'code' => $code ) )->set_limit( 1 )->get_results_as_models();
 	}
 
 	/**
@@ -112,22 +103,19 @@ class OsGiftCardModel extends OsModel
 	 *
 	 * @return bool
 	 */
-	public function is_valid()
-	{
+	public function is_valid() {
 		// Must be active.
-		if ($this->status !== LATEPOINT_GIFT_CARD_STATUS_ACTIVE) {
+		if ( $this->status !== LATEPOINT_GIFT_CARD_STATUS_ACTIVE ) {
 			return false;
 		}
 
 		// Check expiration.
-		if (!empty($this->expires_at) && $this->expires_at !== '0000-00-00' && $this->expires_at !== '0000-00-00 00:00:00') {
-			if (substr((string) $this->expires_at, 0, 10) < self::today()) {
-				return false;
-			}
+		if ( self::is_past_date( $this->expires_at ) ) {
+			return false;
 		}
 
 		// Must have balance.
-		if (!$this->has_balance()) {
+		if ( ! $this->has_balance() ) {
 			return false;
 		}
 
@@ -135,13 +123,26 @@ class OsGiftCardModel extends OsModel
 	}
 
 	/**
+	 * Is this date (Y-m-d) before today in the site's timezone? A card is usable through its
+	 * whole expiry day.
+	 *
+	 * @param string $date Date.
+	 * @return bool
+	 */
+	public static function is_past_date( $date ) {
+		if ( empty( $date ) || '0000-00-00' === substr( (string) $date, 0, 10 ) ) {
+			return false;
+		}
+		return substr( (string) $date, 0, 10 ) < wp_date( 'Y-m-d' );
+	}
+
+	/**
 	 * Check if gift card has balance.
 	 *
 	 * @return bool
 	 */
-	public function has_balance()
-	{
-		return floatval($this->current_balance) > 0;
+	public function has_balance() {
+		return floatval( $this->current_balance ) > 0;
 	}
 
 	/**
@@ -149,9 +150,8 @@ class OsGiftCardModel extends OsModel
 	 *
 	 * @return float
 	 */
-	public function get_available_balance()
-	{
-		return floatval($this->current_balance);
+	public function get_available_balance() {
+		return floatval( $this->current_balance );
 	}
 
 	/**
@@ -159,12 +159,11 @@ class OsGiftCardModel extends OsModel
 	 *
 	 * @return string
 	 */
-	public function get_formatted_balance()
-	{
-		if (class_exists('OsMoneyHelper')) {
-			return OsMoneyHelper::format_price($this->current_balance, true, false);
+	public function get_formatted_balance() {
+		if ( class_exists( 'OsMoneyHelper' ) ) {
+			return OsMoneyHelper::format_price( $this->current_balance, true, false );
 		}
-		return number_format(floatval($this->current_balance), 2);
+		return number_format( floatval( $this->current_balance ), 2 );
 	}
 
 	/**
@@ -172,228 +171,77 @@ class OsGiftCardModel extends OsModel
 	 *
 	 * @return string
 	 */
-	public function get_formatted_initial_balance()
-	{
-		if (class_exists('OsMoneyHelper')) {
-			return OsMoneyHelper::format_price($this->initial_balance, true, false);
+	public function get_formatted_initial_balance() {
+		if ( class_exists( 'OsMoneyHelper' ) ) {
+			return OsMoneyHelper::format_price( $this->initial_balance, true, false );
 		}
-		return number_format(floatval($this->initial_balance), 2);
+		return number_format( floatval( $this->initial_balance ), 2 );
 	}
 
 	/**
-	 * Today's date (Y-m-d) in the site's timezone. Expiry is "valid through the end of
-	 * the expiry date" in the shop's own time, not the server's.
-	 *
-	 * @return string
-	 */
-	public static function today()
-	{
-		return function_exists('wp_date') ? wp_date('Y-m-d') : gmdate('Y-m-d');
-	}
-
-	/**
-	 * Turn user input ("$1,250.50", " 25 ") into a non-negative number. A negative value
-	 * becomes 0 instead of silently turning positive. Null stays null.
-	 *
-	 * @param mixed $value Raw value.
-	 * @return float|null
-	 */
-	public static function clean_amount($value)
-	{
-		if ($value === null) {
-			return null;
-		}
-		$value = trim((string) $value);
-		if ($value === '' || strpos($value, '-') !== false) {
-			return 0.0;
-		}
-		return max(0.0, floatval(preg_replace('/[^0-9.]/', '', $value)));
-	}
-
-	/**
-	 * Format a money amount for a DECIMAL(20,4) column without float artefacts.
-	 *
-	 * @param float|string $amount Amount.
-	 * @return string
-	 */
-	public static function db_amount($amount)
-	{
-		return number_format(round((float) $amount, 4), 4, '.', '');
-	}
-
-	/**
-	 * Current time in the format LatePoint stores in the database (UTC).
-	 *
-	 * @return string
-	 */
-	public static function now_db()
-	{
-		if (class_exists('OsTimeHelper') && method_exists('OsTimeHelper', 'now_datetime_in_db_format')) {
-			return OsTimeHelper::now_datetime_in_db_format();
-		}
-		return gmdate('Y-m-d H:i:s');
-	}
-
-	/**
-	 * Apply a signed change to the stored balance in ONE atomic SQL statement and write the
-	 * ledger row in the same database transaction.
-	 *
-	 * The balance check, the subtraction and the status change all happen inside the
-	 * UPDATE, so two simultaneous requests can never both spend the same money: the second
-	 * one matches zero rows and fails. Nothing here reads the balance into PHP first.
-	 *
-	 * @param float       $delta           Positive adds credit, negative removes it.
-	 * @param string      $type            Ledger transaction type.
-	 * @param int|null    $order_id        Order ID.
-	 * @param int|null    $customer_id     Customer making the change (null = unknown / guest).
-	 * @param string|null $notes           Ledger note.
-	 * @param string|null $reference       Reservation reference (e.g. "cart:<uuid>").
-	 * @param bool        $enforce_rules   When removing credit: require active, unexpired and
-	 *                                     customer-matching card. Admin adjustments pass false.
-	 * @return array {success, reason, balance_before, balance_after, transaction_id}
-	 */
-	protected function apply_balance_change($delta, $type, $order_id = null, $customer_id = null, $notes = null, $reference = null, $enforce_rules = true)
-	{
-		global $wpdb;
-
-		$fail = function ($reason) {
-			return array('success' => false, 'reason' => $reason, 'balance_before' => null, 'balance_after' => null, 'transaction_id' => null);
-		};
-
-		$delta = round((float) $delta, 4);
-		if (empty($this->id) || $delta == 0) {
-			return $fail('invalid');
-		}
-
-		$cards = LATEPOINT_TABLE_GIFT_CARDS;
-		$ledger = LATEPOINT_TABLE_GIFT_CARD_TRANSACTIONS;
-		$now = self::now_db();
-		$amount = self::db_amount(abs($delta));
-		$active = LATEPOINT_GIFT_CARD_STATUS_ACTIVE;
-		$depleted = LATEPOINT_GIFT_CARD_STATUS_DEPLETED;
-
-		$wpdb->query('START TRANSACTION');
-
-		if ($delta < 0) {
-			if ($enforce_rules) {
-				$sql = $wpdb->prepare(
-					"UPDATE {$cards} SET
-						status = CASE WHEN current_balance - %s <= 0 THEN %s ELSE status END,
-						current_balance = current_balance - %s,
-						updated_at = %s
-					WHERE id = %d
-						AND status = %s
-						AND current_balance >= %s
-						AND (expires_at IS NULL OR expires_at >= %s)
-						AND (customer_id IS NULL OR customer_id = 0 OR customer_id = %d)",
-					$amount, $depleted, $amount, $now, $this->id, $active, $amount, self::today(), (int) $customer_id
-				);
-			} else {
-				$sql = $wpdb->prepare(
-					"UPDATE {$cards} SET
-						status = CASE WHEN status = %s AND current_balance - %s <= 0 THEN %s ELSE status END,
-						current_balance = current_balance - %s,
-						updated_at = %s
-					WHERE id = %d AND current_balance >= %s",
-					$active, $amount, $depleted, $amount, $now, $this->id, $amount
-				);
-			}
-		} else {
-			$sql = $wpdb->prepare(
-				"UPDATE {$cards} SET
-					status = CASE WHEN status = %s THEN %s ELSE status END,
-					current_balance = current_balance + %s,
-					updated_at = %s
-				WHERE id = %d",
-				$depleted, $active, $amount, $now, $this->id
-			);
-		}
-
-		$affected = $wpdb->query($sql);
-		if (!$affected) {
-			$wpdb->query('ROLLBACK');
-			return $fail($delta < 0 ? 'rejected' : 'db_error');
-		}
-
-		// Read the balance back inside the same transaction so the ledger is exact.
-		$row = $wpdb->get_row($wpdb->prepare("SELECT current_balance, status FROM {$cards} WHERE id = %d", $this->id));
-		if (!$row) {
-			$wpdb->query('ROLLBACK');
-			return $fail('db_error');
-		}
-		$balance_after = self::db_amount($row->current_balance);
-		$balance_before = self::db_amount((float) $balance_after - $delta);
-
-		$inserted = $wpdb->insert(
-			$ledger,
-			array(
-				'gift_card_id' => $this->id,
-				'order_id' => $order_id ? (int) $order_id : null,
-				'customer_id' => $customer_id ? (int) $customer_id : null,
-				'amount' => $amount,
-				'balance_before' => $balance_before,
-				'balance_after' => $balance_after,
-				'transaction_type' => $type,
-				'reference' => $reference,
-				'notes' => $notes,
-				'created_at' => $now,
-			)
-		);
-		if (!$inserted) {
-			$wpdb->query('ROLLBACK');
-			return $fail('db_error');
-		}
-		$transaction_id = (int) $wpdb->insert_id;
-		$wpdb->query('COMMIT');
-
-		// Keep this in-memory object in step with the database.
-		$this->current_balance = $balance_after;
-		$this->status = $row->status;
-
-		return array(
-			'success' => true,
-			'reason' => '',
-			'balance_before' => $balance_before,
-			'balance_after' => $balance_after,
-			'transaction_id' => $transaction_id,
-		);
-	}
-
-	/**
-	 * Deduct balance from gift card (atomic).
-	 *
-	 * Fails (returns false) when the card is not active, expired, has too little credit, or
-	 * is assigned to a customer other than $customer_id. A card assigned to a customer can
-	 * never be spent without a matching customer ID.
+	 * Deduct balance from gift card. The update is atomic, so two bookings
+	 * made at the same moment cannot spend the same money.
 	 *
 	 * @param float       $amount      Amount to deduct.
 	 * @param int|null    $order_id    Order ID (optional).
-	 * @param int|null    $customer_id Customer ID. Required for customer-assigned cards.
+	 * @param int|null    $customer_id Customer ID (optional).
 	 * @param string|null $notes       Notes (optional).
-	 * @param string|null $reference   Reservation reference (optional).
-	 * @return bool
+	 * @return float Amount actually deducted (the remaining balance if it was less).
 	 */
-	public function deduct_balance($amount, $order_id = null, $customer_id = null, $notes = null, $reference = null)
-	{
-		$amount = floatval($amount);
-		if ($amount <= 0) {
-			return false;
+	public function deduct_balance( $amount, $order_id = null, $customer_id = null, $notes = null ) {
+		global $wpdb;
+		$amount = round( floatval( $amount ), 4 );
+		$table  = $this->table_name;
+
+		for ( $attempt = 0; $attempt < 3 && $amount > 0; $attempt++ ) {
+			$before = floatval( $wpdb->get_var( $wpdb->prepare( "SELECT current_balance FROM {$table} WHERE id = %d", $this->id ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			$take   = min( $amount, $before );
+			if ( $take <= 0 ) {
+				break;
+			}
+
+			$updated = $wpdb->query(
+				$wpdb->prepare(
+					"UPDATE {$table} SET current_balance = current_balance - %f, updated_at = %s WHERE id = %d AND ROUND(current_balance, 4) = ROUND(%f, 4)", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					$take,
+					current_time( 'mysql', true ),
+					$this->id,
+					$before
+				)
+			);
+
+			if ( ! $updated ) {
+				continue; // Someone else changed the balance; read it again.
+			}
+
+			$after                 = round( $before - $take, 4 );
+			$this->current_balance = $after;
+			if ( $after <= 0 ) {
+				$this->status = LATEPOINT_GIFT_CARD_STATUS_DEPLETED;
+				$wpdb->update( $table, array( 'status' => $this->status ), array( 'id' => $this->id ) );
+			}
+
+			$transaction                   = new OsGiftCardTransactionModel();
+			$transaction->gift_card_id     = $this->id;
+			$transaction->order_id         = $order_id;
+			$transaction->customer_id      = $customer_id;
+			$transaction->amount           = $take;
+			$transaction->balance_before   = $before;
+			$transaction->balance_after    = $after;
+			$transaction->transaction_type = LATEPOINT_GIFT_CARD_TRANSACTION_CHARGE;
+			$transaction->notes            = $notes;
+			$transaction->save();
+
+			do_action( 'latepoint_gift_card_balance_deducted', $this, $take, $transaction );
+
+			return $take;
 		}
 
-		$result = $this->apply_balance_change(-$amount, LATEPOINT_GIFT_CARD_TRANSACTION_CHARGE, $order_id, $customer_id, $notes, $reference, true);
-		$this->last_result = $result;
-
-		if ($result['success']) {
-			$transaction = new OsGiftCardTransactionModel($result['transaction_id']);
-			do_action('latepoint_gift_card_balance_deducted', $this, $amount, $transaction);
-			return true;
-		}
-
-		return false;
+		return 0;
 	}
 
 	/**
-	 * Add balance to gift card (refund or top-up), atomically.
+	 * Add balance to gift card (refund or top-up).
 	 *
 	 * @param float       $amount           Amount to add.
 	 * @param string      $transaction_type Transaction type.
@@ -402,42 +250,53 @@ class OsGiftCardModel extends OsModel
 	 * @param string|null $notes            Notes (optional).
 	 * @return bool
 	 */
-	public function add_balance($amount, $transaction_type = LATEPOINT_GIFT_CARD_TRANSACTION_ADJUSTMENT, $order_id = null, $customer_id = null, $notes = null)
-	{
-		$amount = floatval($amount);
-		if ($amount <= 0) {
+	public function add_balance( $amount, $transaction_type = LATEPOINT_GIFT_CARD_TRANSACTION_ADJUSTMENT, $order_id = null, $customer_id = null, $notes = null ) {
+		global $wpdb;
+		$amount = round( floatval( $amount ), 4 );
+
+		if ( $amount <= 0 || ! $this->id ) {
 			return false;
 		}
 
-		$result = $this->apply_balance_change($amount, $transaction_type, $order_id, $customer_id, $notes, null, false);
-		$this->last_result = $result;
+		$table  = $this->table_name;
+		$before = floatval( $wpdb->get_var( $wpdb->prepare( "SELECT current_balance FROM {$table} WHERE id = %d", $this->id ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 
-		if ($result['success']) {
-			$transaction = new OsGiftCardTransactionModel($result['transaction_id']);
-			do_action('latepoint_gift_card_balance_added', $this, $amount, $transaction);
-			return true;
-		}
+		// Increment in SQL so two refunds at the same moment both land.
+		$updated = $wpdb->query(
+			$wpdb->prepare(
+				"UPDATE {$table} SET current_balance = current_balance + %f, status = CASE WHEN status = %s THEN %s ELSE status END, updated_at = %s WHERE id = %d", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				$amount,
+				LATEPOINT_GIFT_CARD_STATUS_DEPLETED,
+				LATEPOINT_GIFT_CARD_STATUS_ACTIVE,
+				current_time( 'mysql', true ),
+				$this->id
+			)
+		);
 
-		return false;
-	}
-
-	/**
-	 * Manual admin adjustment (positive or negative). Bypasses customer / expiry rules but
-	 * can never take the balance below zero. Always writes an adjustment ledger row.
-	 *
-	 * @param float       $delta Signed amount.
-	 * @param string|null $notes Note.
-	 * @return bool
-	 */
-	public function adjust_balance($delta, $notes = null)
-	{
-		$delta = floatval($delta);
-		if ($delta == 0) {
+		if ( ! $updated ) {
 			return false;
 		}
-		$result = $this->apply_balance_change($delta, LATEPOINT_GIFT_CARD_TRANSACTION_ADJUSTMENT, null, null, $notes, null, false);
-		$this->last_result = $result;
-		return $result['success'];
+
+		$after                 = floatval( $wpdb->get_var( $wpdb->prepare( "SELECT current_balance FROM {$table} WHERE id = %d", $this->id ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$this->current_balance = $after;
+		if ( LATEPOINT_GIFT_CARD_STATUS_DEPLETED === $this->status ) {
+			$this->status = LATEPOINT_GIFT_CARD_STATUS_ACTIVE;
+		}
+
+		$transaction                   = new OsGiftCardTransactionModel();
+		$transaction->gift_card_id     = $this->id;
+		$transaction->order_id         = $order_id;
+		$transaction->customer_id      = $customer_id;
+		$transaction->amount           = $amount;
+		$transaction->balance_before   = $before;
+		$transaction->balance_after    = $after;
+		$transaction->transaction_type = $transaction_type;
+		$transaction->notes            = $notes;
+		$transaction->save();
+
+		do_action( 'latepoint_gift_card_balance_added', $this, $amount, $transaction );
+
+		return true;
 	}
 
 	/**
@@ -445,10 +304,9 @@ class OsGiftCardModel extends OsModel
 	 *
 	 * @return array
 	 */
-	public function get_transactions()
-	{
+	public function get_transactions() {
 		$transaction = new OsGiftCardTransactionModel();
-		return $transaction->where(array('gift_card_id' => $this->id))->order_by('created_at DESC')->get_results_as_models();
+		return $transaction->where( array( 'gift_card_id' => $this->id ) )->order_by( 'created_at DESC' )->get_results_as_models();
 	}
 
 	/**
@@ -456,11 +314,10 @@ class OsGiftCardModel extends OsModel
 	 *
 	 * @return OsCustomerModel|null
 	 */
-	public function get_customer()
-	{
-		if (!empty($this->customer_id) && class_exists('OsCustomerModel')) {
-			$customer = new OsCustomerModel($this->customer_id);
-			if ($customer->id) {
+	public function get_customer() {
+		if ( ! empty( $this->customer_id ) && class_exists( 'OsCustomerModel' ) ) {
+			$customer = new OsCustomerModel( $this->customer_id );
+			if ( $customer->id ) {
 				return $customer;
 			}
 		}
@@ -472,9 +329,8 @@ class OsGiftCardModel extends OsModel
 	 *
 	 * @return string
 	 */
-	public function get_display_name()
-	{
-		if (!empty($this->name)) {
+	public function get_display_name() {
+		if ( ! empty( $this->name ) ) {
 			return $this->name;
 		}
 		return $this->code;
@@ -485,13 +341,12 @@ class OsGiftCardModel extends OsModel
 	 *
 	 * @return array
 	 */
-	protected function properties_to_validate()
-	{
+	protected function properties_to_validate( $alternative_validation = false ) {
 		$validations = array(
-			'code' => array('presence', 'uniqueness'),
-			'initial_balance' => array('presence'),
-			'current_balance' => array('presence'),
-			'status' => array('presence'),
+			'code'            => array( 'presence', 'uniqueness' ),
+			'initial_balance' => array( 'presence' ),
+			'current_balance' => array( 'presence' ),
+			'status'          => array( 'presence' ),
 		);
 		return $validations;
 	}
@@ -501,15 +356,13 @@ class OsGiftCardModel extends OsModel
 	 *
 	 * @return array
 	 */
-	protected function allowed_params($role = 'admin')
-	{
-		// current_balance is deliberately NOT mass-assignable: balances only change through
-		// deduct_balance(), add_balance() and adjust_balance(), which are atomic and logged.
+	protected function allowed_params( $role = 'admin' ) {
 		$allowed = array(
 			'id',
 			'code',
 			'name',
 			'initial_balance',
+			'current_balance',
 			'status',
 			'customer_id',
 			'expires_at',
@@ -523,12 +376,13 @@ class OsGiftCardModel extends OsModel
 	 *
 	 * @return array
 	 */
-	protected function params_to_save($role = 'admin')
-	{
+	protected function params_to_save( $role = 'admin' ) {
 		$params_to_save = array(
 			'id',
 			'code',
 			'name',
+			'initial_balance',
+			'current_balance',
 			'status',
 			'customer_id',
 			'expires_at',
@@ -536,44 +390,39 @@ class OsGiftCardModel extends OsModel
 			'created_at',
 			'updated_at',
 		);
-		// Balances are written only when the card is first created. After that the stored
-		// balance is changed solely by the atomic SQL in apply_balance_change(), so saving
-		// the edit form can never overwrite credit spent in the meantime.
-		if ($this->is_new_record()) {
-			$params_to_save[] = 'initial_balance';
-			$params_to_save[] = 'current_balance';
-		}
 		return $params_to_save;
 	}
 
 	/**
-	 * Before save hook.
+	 * Before save hook. Also keeps money fields within range.
 	 */
-	protected function before_save()
-	{
+	protected function before_save() {
 		// Normalize code to uppercase.
-		if (!empty($this->code)) {
-			$this->code = strtoupper(trim($this->code));
-		}
-
-		// Sanitize balance fields — strip currency symbols, commas, spaces.
-		$this->initial_balance = self::clean_amount($this->initial_balance);
-		$this->current_balance = self::clean_amount($this->current_balance);
-
-		// Handle expiration date formatting.
-		if (empty($this->expires_at) || $this->expires_at === '0000-00-00' || $this->expires_at === '0000-00-00 00:00:00') {
-			$this->expires_at = null;
-		} elseif (strpos($this->expires_at, '/') !== false && class_exists('OsWpDateTime')) {
-			$this->expires_at = OsWpDateTime::os_date_to_db_format($this->expires_at);
+		if ( ! empty( $this->code ) ) {
+			$this->code = strtoupper( trim( $this->code ) );
 		}
 
 		// Set initial balance equal to current if new.
-		if ($this->is_new_record() && empty($this->current_balance)) {
+		if ( $this->is_new_record() && ( null === $this->current_balance || '' === $this->current_balance ) ) {
 			$this->current_balance = $this->initial_balance;
 		}
 
+		// Money can never be negative, and a typo like "-50" must not turn into 50.
+		foreach ( array( 'initial_balance', 'current_balance' ) as $field ) {
+			if ( null !== $this->$field && '' !== $this->$field ) {
+				$this->$field = max( 0, round( floatval( $this->$field ), 4 ) );
+			}
+		}
+
+		if ( empty( $this->expires_at ) || '0000-00-00' === $this->expires_at ) {
+			$this->expires_at = null;
+		}
+		if ( empty( $this->customer_id ) ) {
+			$this->customer_id = null;
+		}
+
 		// Set default status.
-		if (empty($this->status)) {
+		if ( empty( $this->status ) ) {
 			$this->status = LATEPOINT_GIFT_CARD_STATUS_ACTIVE;
 		}
 	}
@@ -581,54 +430,52 @@ class OsGiftCardModel extends OsModel
 	/**
 	 * After create hook.
 	 */
-	protected function after_create()
-	{
+	protected function after_create() {
 		// Log initial load transaction.
-		$transaction = new OsGiftCardTransactionModel();
-		$transaction->gift_card_id = $this->id;
-		$transaction->amount = $this->initial_balance;
-		$transaction->balance_before = 0;
-		$transaction->balance_after = $this->current_balance;
+		$transaction                   = new OsGiftCardTransactionModel();
+		$transaction->gift_card_id     = $this->id;
+		$transaction->amount           = $this->initial_balance;
+		$transaction->balance_before   = 0;
+		$transaction->balance_after    = $this->current_balance;
 		$transaction->transaction_type = LATEPOINT_GIFT_CARD_TRANSACTION_INITIAL_LOAD;
-		$transaction->notes = __('Initial gift card load', 'latepoint-plus');
+		$transaction->notes            = __( 'Initial gift card load', 'latepoint-plus' );
 		$transaction->save();
 
-		do_action('latepoint_gift_card_created', $this);
+		do_action( 'latepoint_gift_card_created', $this );
 	}
 
 	/**
 	 * After save hook.
 	 */
-	protected function after_save()
-	{
-		do_action('latepoint_gift_card_saved', $this);
+	protected function after_save() {
+		do_action( 'latepoint_gift_card_saved', $this );
 	}
 }
 
 // Define status constants.
-if (!defined('LATEPOINT_GIFT_CARD_STATUS_ACTIVE')) {
-	define('LATEPOINT_GIFT_CARD_STATUS_ACTIVE', 'active');
+if ( ! defined( 'LATEPOINT_GIFT_CARD_STATUS_ACTIVE' ) ) {
+	define( 'LATEPOINT_GIFT_CARD_STATUS_ACTIVE', 'active' );
 }
-if (!defined('LATEPOINT_GIFT_CARD_STATUS_INACTIVE')) {
-	define('LATEPOINT_GIFT_CARD_STATUS_INACTIVE', 'inactive');
+if ( ! defined( 'LATEPOINT_GIFT_CARD_STATUS_INACTIVE' ) ) {
+	define( 'LATEPOINT_GIFT_CARD_STATUS_INACTIVE', 'inactive' );
 }
-if (!defined('LATEPOINT_GIFT_CARD_STATUS_DEPLETED')) {
-	define('LATEPOINT_GIFT_CARD_STATUS_DEPLETED', 'depleted');
+if ( ! defined( 'LATEPOINT_GIFT_CARD_STATUS_DEPLETED' ) ) {
+	define( 'LATEPOINT_GIFT_CARD_STATUS_DEPLETED', 'depleted' );
 }
-if (!defined('LATEPOINT_GIFT_CARD_STATUS_EXPIRED')) {
-	define('LATEPOINT_GIFT_CARD_STATUS_EXPIRED', 'expired');
+if ( ! defined( 'LATEPOINT_GIFT_CARD_STATUS_EXPIRED' ) ) {
+	define( 'LATEPOINT_GIFT_CARD_STATUS_EXPIRED', 'expired' );
 }
 
 // Define transaction type constants.
-if (!defined('LATEPOINT_GIFT_CARD_TRANSACTION_CHARGE')) {
-	define('LATEPOINT_GIFT_CARD_TRANSACTION_CHARGE', 'charge');
+if ( ! defined( 'LATEPOINT_GIFT_CARD_TRANSACTION_CHARGE' ) ) {
+	define( 'LATEPOINT_GIFT_CARD_TRANSACTION_CHARGE', 'charge' );
 }
-if (!defined('LATEPOINT_GIFT_CARD_TRANSACTION_REFUND')) {
-	define('LATEPOINT_GIFT_CARD_TRANSACTION_REFUND', 'refund');
+if ( ! defined( 'LATEPOINT_GIFT_CARD_TRANSACTION_REFUND' ) ) {
+	define( 'LATEPOINT_GIFT_CARD_TRANSACTION_REFUND', 'refund' );
 }
-if (!defined('LATEPOINT_GIFT_CARD_TRANSACTION_ADJUSTMENT')) {
-	define('LATEPOINT_GIFT_CARD_TRANSACTION_ADJUSTMENT', 'adjustment');
+if ( ! defined( 'LATEPOINT_GIFT_CARD_TRANSACTION_ADJUSTMENT' ) ) {
+	define( 'LATEPOINT_GIFT_CARD_TRANSACTION_ADJUSTMENT', 'adjustment' );
 }
-if (!defined('LATEPOINT_GIFT_CARD_TRANSACTION_INITIAL_LOAD')) {
-	define('LATEPOINT_GIFT_CARD_TRANSACTION_INITIAL_LOAD', 'initial_load');
+if ( ! defined( 'LATEPOINT_GIFT_CARD_TRANSACTION_INITIAL_LOAD' ) ) {
+	define( 'LATEPOINT_GIFT_CARD_TRANSACTION_INITIAL_LOAD', 'initial_load' );
 }

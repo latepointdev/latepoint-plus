@@ -3,7 +3,7 @@
  * Plugin Name: LatePoint+
  * Plugin URI: https://latepoint.dev
  * Description: Unified addon for LatePoint providing dynamic pricing, bulk services, quick status toggles, quick action buttons, gift cards, Airwallex payments, and more
- * Version: 1.1.3
+ * Version: 1.1.4
  * Author: Latepoint Dev
  * Author URI: https://latepoint.dev/
  * Text Domain: latepoint-plus
@@ -19,8 +19,8 @@ if (!defined('ABSPATH')) {
 }
 
 // Define plugin constants
-define('LATEPOINT_PLUS_VERSION', '1.1.3');
-define('LATEPOINT_PLUS_DB_VERSION', '1.1.3');
+define('LATEPOINT_PLUS_VERSION', '1.1.4');
+define('LATEPOINT_PLUS_DB_VERSION', '1.1.4');
 define('LATEPOINT_PLUS_PLUGIN_FILE', __FILE__);
 define('LATEPOINT_PLUS_PLUGIN_PATH', plugin_dir_path(__FILE__));
 define('LATEPOINT_PLUS_PLUGIN_URL', plugin_dir_url(__FILE__));

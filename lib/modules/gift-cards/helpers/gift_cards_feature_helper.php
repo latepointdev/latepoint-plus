@@ -4,88 +4,156 @@
  *
  * Hook integrations for gift card functionality.
  *
- * @package LatePointGiftCards
+ * A gift card is treated as a payment (store credit), not as a discount:
+ * the order total stays the same, the amount sent to the payment processor
+ * is reduced, and the card is recorded as a LatePoint transaction.
+ *
+ * @package LatePointPlus
  */
 
-if (!defined('ABSPATH')) {
+if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
 /**
  * Class OsGiftCardsFeatureHelper
  */
-class OsGiftCardsFeatureHelper
-{
+class OsGiftCardsFeatureHelper {
+
+	/**
+	 * Set by other modules (Courses) while they fire latepoint_order_created for an order whose
+	 * gift card credit they have already settled themselves.
+	 *
+	 * @var bool
+	 */
+	public static $suppress_order_created = false;
 
 	/**
 	 * Initialize hooks.
 	 */
-	public static function init_hooks()
-	{
-		// Note: AJAX interception for coupon route is handled in module class
-		// Asset loading is also handled in module class
-
+	public static function init_hooks() {
 		// Admin menu.
-		add_filter('latepoint_side_menu', array(__CLASS__, 'add_admin_menu'), 10, 2);
+		add_filter( 'latepoint_side_menu', array( __CLASS__, 'add_admin_menu' ), 10, 1 );
 
-		// Cart price calculations.
-		add_action('latepoint_cart_calculate_prices', array(__CLASS__, 'apply_gift_card_to_cart_calculations'), 20);
+		// Assets.
+		add_action( 'latepoint_admin_enqueue_scripts', array( __CLASS__, 'enqueue_admin_assets' ) );
+		add_action( 'latepoint_wp_enqueue_scripts', array( __CLASS__, 'enqueue_frontend_assets' ) );
+		add_filter( 'latepoint_localized_vars_front', array( __CLASS__, 'add_localized_vars' ) );
 
-		// Price breakdown rows.
-		add_filter('latepoint_cart_price_breakdown_rows', array(__CLASS__, 'add_gift_card_to_price_breakdown'), 20, 3);
-		add_filter('latepoint_order_price_breakdown_rows', array(__CLASS__, 'add_gift_card_to_order_breakdown'), 20, 3);
-
-		// Amount to charge.
-		add_filter('latepoint_cart_full_amount_to_charge', array(__CLASS__, 'modify_amount_to_charge'), 20, 2);
-
-		// Payment processing.
-		add_filter('latepoint_process_payment_for_order_intent', array(__CLASS__, 'process_gift_card_payment'), 5, 2);
+		// Checkout.
+		add_action( 'latepoint_after_verify_step_content', array( __CLASS__, 'output_checkout_field' ) );
+		add_filter( 'latepoint_cart_amount_to_charge', array( __CLASS__, 'reduce_amount_to_charge' ), 20, 2 );
+		add_filter( 'set_order_intent_data_from_cart', array( __CLASS__, 'store_on_order_intent' ), 20, 2 );
+		add_filter( 'latepoint_should_step_be_skipped', array( __CLASS__, 'skip_payment_steps' ), 20, 3 );
+		add_filter( 'latepoint_cart_price_breakdown_rows', array( __CLASS__, 'add_gift_card_to_cart_breakdown' ), 20, 2 );
 
 		// Order completion.
-		add_action('latepoint_order_created', array(__CLASS__, 'on_order_created'), 10, 1);
+		add_filter( 'latepoint_before_order_save_from_order_intent', array( __CLASS__, 'verify_balance_before_order' ) );
+		add_action( 'latepoint_order_created', array( __CLASS__, 'on_order_created' ), 5, 1 );
 
-		// Give credit back when an order is cancelled or refunded (idempotent).
-		add_action('latepoint_order_updated', array(__CLASS__, 'on_order_updated'), 10, 2);
+		// Refunds.
+		add_action( 'latepoint_order_updated', array( __CLASS__, 'on_order_updated' ), 10, 2 );
+		add_action( 'latepoint_order_will_be_deleted', array( __CLASS__, 'refund_order' ), 10, 1 );
 
-		// Localized variables for frontend.
-		add_filter('latepoint_localized_vars_front', array(__CLASS__, 'add_localized_vars'));
+		// Customer dashboard: "Gift Cards" tab listing the cards assigned to the customer.
+		add_action( 'latepoint_customer_dashboard_after_tabs', array( __CLASS__, 'add_customer_dashboard_tab' ), 10, 1 );
+		add_action( 'latepoint_customer_dashboard_after_tab_contents', array( __CLASS__, 'add_customer_dashboard_tab_content' ), 10, 1 );
 
-		// Add gift card info to order view.
-		add_action('latepoint_order_quick_edit_form_after', array(__CLASS__, 'show_gift_card_on_order'), 10, 1);
-
-		// Add gift card tab to frontend customer dashboard.
-		add_action('latepoint_customer_dashboard_after_tabs', array(__CLASS__, 'add_customer_dashboard_tab'), 10, 1);
-		add_action('latepoint_customer_dashboard_after_tab_contents', array(__CLASS__, 'add_customer_dashboard_tab_content'), 10, 1);
+		// Naming in LatePoint's transaction lists.
+		add_filter( 'latepoint_all_payment_methods_for_select', array( __CLASS__, 'add_payment_method_name' ) );
 	}
 
 	/**
 	 * Add admin menu item.
 	 *
-	 * @param array  $menus    Menu items.
-	 * @param string $user_role User role.
+	 * @param array $menus Menu items.
 	 * @return array
 	 */
-	public static function add_admin_menu($menus, $user_role = '')
-	{
+	public static function add_admin_menu( $menus ) {
+		if ( ! OsAuthHelper::get_current_user()->has_capability( 'settings__edit' ) ) {
+			return $menus;
+		}
+
 		$gift_card_menu = array(
-			'id' => 'gift_cards',
-			'label' => __('Gift Cards', 'latepoint-plus'),
-			'icon' => 'latepoint-icon latepoint-icon-tag',
-			'link' => OsRouterHelper::build_link(array('gift_cards', 'index')),
+			'id'       => 'gift_cards',
+			'label'    => __( 'Gift Cards', 'latepoint-plus' ),
+			'icon'     => 'latepoint-icon latepoint-icon-tag',
+			'link'     => OsRouterHelper::build_link( array( 'gift_cards', 'index' ) ),
+			'children' => array(
+				array(
+					'label' => __( 'All Gift Cards', 'latepoint-plus' ),
+					'icon'  => '',
+					'link'  => OsRouterHelper::build_link( array( 'gift_cards', 'index' ) ),
+				),
+				array(
+					'label' => __( 'Gift Card Shop', 'latepoint-plus' ),
+					'icon'  => '',
+					'link'  => OsRouterHelper::build_link( array( 'gift_card_offers', 'index' ) ),
+				),
+			),
 		);
 
-		// Find position after coupons or settings.
-		$position = count($menus);
-		foreach ($menus as $index => $menu) {
-			if (isset($menu['id']) && in_array($menu['id'], array('coupons', 'settings'), true)) {
+		// Place it just before Settings.
+		$position = count( $menus );
+		foreach ( $menus as $index => $menu ) {
+			if ( isset( $menu['id'] ) && 'settings' === $menu['id'] ) {
 				$position = $index;
 				break;
 			}
 		}
 
-		array_splice($menus, $position, 0, array($gift_card_menu));
+		array_splice( $menus, $position, 0, array( $gift_card_menu ) );
 
 		return $menus;
+	}
+
+	/**
+	 * Enqueue admin assets.
+	 */
+	public static function enqueue_admin_assets() {
+		wp_enqueue_style(
+			'latepoint-gift-cards-admin',
+			LATEPOINT_PLUS_PLUGIN_URL . 'assets/gift-cards/css/gift-cards-admin.css',
+			array(),
+			LATEPOINT_PLUS_VERSION
+		);
+
+		wp_enqueue_script(
+			'latepoint-gift-cards-admin',
+			LATEPOINT_PLUS_PLUGIN_URL . 'assets/gift-cards/js/gift-cards-admin.js',
+			array( 'jquery' ),
+			LATEPOINT_PLUS_VERSION,
+			true
+		);
+
+		wp_localize_script(
+			'latepoint-gift-cards-admin',
+			'lpgcAdmin',
+			array(
+				'copied' => __( 'Copied.', 'latepoint-plus' ),
+				'failed' => __( 'Something went wrong. Please try again.', 'latepoint-plus' ),
+			)
+		);
+	}
+
+	/**
+	 * Enqueue frontend assets.
+	 */
+	public static function enqueue_frontend_assets() {
+		wp_enqueue_style(
+			'latepoint-gift-cards-front',
+			LATEPOINT_PLUS_PLUGIN_URL . 'public/gift-cards/css/gift-cards-front.css',
+			array(),
+			LATEPOINT_PLUS_VERSION
+		);
+
+		wp_enqueue_script(
+			'latepoint-gift-cards-front',
+			LATEPOINT_PLUS_PLUGIN_URL . 'public/gift-cards/js/gift-cards-front.js',
+			array( 'jquery' ),
+			LATEPOINT_PLUS_VERSION,
+			true
+		);
 	}
 
 	/**
@@ -94,442 +162,341 @@ class OsGiftCardsFeatureHelper
 	 * @param array $vars Localized variables.
 	 * @return array
 	 */
-	public static function add_localized_vars($vars)
-	{
-		$vars['gift_card_apply_route'] = OsRouterHelper::build_route_name('gift_cards', 'apply');
-		$vars['gift_card_remove_route'] = OsRouterHelper::build_route_name('gift_cards', 'remove');
-		$vars['gift_card_applied_message'] = __('Gift card applied!', 'latepoint-plus');
-		$vars['gift_card_removed_message'] = __('Gift card removed.', 'latepoint-plus');
-		$vars['gift_card_remove_label'] = __('Remove', 'latepoint-plus');
-		$vars['gift_card_error_message'] = __('Invalid gift card code.', 'latepoint-plus');
+	public static function add_localized_vars( $vars ) {
+		$vars['gift_card_apply_route']   = OsRouterHelper::build_route_name( 'gift_cards', 'apply' );
+		$vars['gift_card_remove_route']  = OsRouterHelper::build_route_name( 'gift_cards', 'remove' );
+		$vars['gift_card_empty_message'] = __( 'Please enter a gift card code.', 'latepoint-plus' );
+		$vars['gift_card_error_message'] = __( 'Something went wrong. Please try again.', 'latepoint-plus' );
 
 		return $vars;
 	}
 
 	/**
-	 * Apply gift card to cart calculations.
-	 *
-	 * @param object $cart Cart object.
+	 * Gift card input shown under the order summary at checkout.
 	 */
-	public static function apply_gift_card_to_cart_calculations($cart)
-	{
-		if (!isset($cart->uuid)) {
+	public static function output_checkout_field() {
+		$cart = OsStepsHelper::$cart_object;
+		if ( ! $cart || $cart->is_empty() || floatval( $cart->get_total() ) <= 0 ) {
 			return;
 		}
 
-		$info = OsGiftCardsHelper::get_cart_credit($cart->uuid, floatval($cart->total));
-		if (!$info) {
-			return;
-		}
-
-		// Store the credit amount on the cart for later use.
-		// Note: We don't modify cart->total here, as that would break
-		// the price breakdown. Instead, we modify the amount_to_charge.
-		// Exposed through an action rather than dynamic properties (deprecated in PHP 8.2).
-		do_action('latepoint_gift_card_cart_credit', $cart, $info['gift_card'], $info['credit']);
-	}
-
-	/**
-	 * Modify the amount to charge.
-	 *
-	 * @param float  $amount Amount to charge.
-	 * @param object $cart   Cart object.
-	 * @return float
-	 */
-	public static function modify_amount_to_charge($amount, $cart)
-	{
-		if (!isset($cart->uuid)) {
-			return $amount;
-		}
-
-		$info = OsGiftCardsHelper::get_cart_credit($cart->uuid, $amount);
-		if (!$info) {
-			return $amount;
-		}
-
-		return max(0, round($amount - $info['credit'], 4));
-	}
-
-	/**
-	 * Add gift card to cart price breakdown.
-	 *
-	 * @param array  $rows          Price breakdown rows.
-	 * @param object $cart          Cart object.
-	 * @param array  $rows_to_hide  Rows to hide.
-	 * @return array
-	 */
-	public static function add_gift_card_to_price_breakdown($rows, $cart, $rows_to_hide)
-	{
-		if (!isset($cart->uuid)) {
-			return $rows;
-		}
-
-		$info = OsGiftCardsHelper::get_cart_credit($cart->uuid, floatval($cart->total));
-		if (!$info) {
-			return $rows;
-		}
-
-		$gift_card = $info['gift_card'];
-		$credit_to_apply = $info['credit'];
-
-		$formatted_credit = class_exists('OsMoneyHelper')
-			? OsMoneyHelper::format_price($credit_to_apply, true, false)
-			: number_format($credit_to_apply, 2);
-
-		// Balance left after this order (already reduced when the credit is reserved).
-		$remaining = $info['reserved'] ? floatval($gift_card->current_balance) : floatval($gift_card->current_balance) - $credit_to_apply;
-		$formatted_balance = class_exists('OsMoneyHelper')
-			? OsMoneyHelper::format_price($remaining, true, false)
-			: number_format($remaining, 2);
-
-		$rows['after_subtotal']['gift_card_credit'] = array(
-			'label' => sprintf(
-				/* translators: %s: gift card code */
-				__('Gift Card (%s)', 'latepoint-plus'),
-				$gift_card->code
-			),
-			'badge' => __('GIFT CARD APPLIED', 'latepoint-plus'),
-			'note' => sprintf(
-				/* translators: %s: remaining balance */
-				__('Balance after this order: %s', 'latepoint-plus'),
-				$formatted_balance
-			),
-			'raw_value' => -$credit_to_apply,
-			'value' => '-' . $formatted_credit,
-			'type' => 'gift_card',
-			'style' => 'gift-card-credit',
-		);
-
-		return $rows;
-	}
-
-	/**
-	 * Add gift card to order price breakdown.
-	 *
-	 * @param array  $rows          Price breakdown rows.
-	 * @param object $order         Order object.
-	 * @param array  $rows_to_hide  Rows to hide.
-	 * @return array
-	 */
-	public static function add_gift_card_to_order_breakdown($rows, $order, $rows_to_hide)
-	{
-		if (!class_exists('OsMetaHelper')) {
-			return $rows;
-		}
-
-		$gift_card_code = OsMetaHelper::get_order_meta_by_key('gift_card_code', $order->id);
-		$gift_card_amount = OsMetaHelper::get_order_meta_by_key('gift_card_amount', $order->id);
-
-		if (empty($gift_card_code) || empty($gift_card_amount)) {
-			return $rows;
-		}
-
-		$formatted_amount = class_exists('OsMoneyHelper')
-			? OsMoneyHelper::format_price($gift_card_amount, true, false)
-			: number_format(floatval($gift_card_amount), 2);
-
-		$rows['after_subtotal']['gift_card_credit'] = array(
-			'label' => sprintf(
-				/* translators: %s: gift card code */
-				__('Gift Card (%s)', 'latepoint-plus'),
-				$gift_card_code
-			),
-			'raw_value' => -floatval($gift_card_amount),
-			'value' => '-' . $formatted_amount,
-			'type' => 'gift_card',
-			'style' => 'gift-card-credit',
-		);
-
-		return $rows;
-	}
-
-	/**
-	 * Set while another module (Courses) creates an order that already handled its own gift
-	 * card payment, so on_order_created() must not deduct a second time.
-	 *
-	 * @var bool
-	 */
-	public static $suppress_order_created = false;
-
-	/**
-	 * Process gift card payment (runs before the payment processors).
-	 *
-	 * The credit is taken NOW, atomically, and held against the cart (see
-	 * OsGiftCardsHelper::reserve_credit). If the customer cannot be charged the credit the
-	 * checkout is stopped with an error instead of being reported as paid.
-	 *
-	 * @param array  $result       Payment result.
-	 * @param object $order_intent Order intent object.
-	 * @return array
-	 */
-	public static function process_gift_card_payment($result, $order_intent)
-	{
-		if (!isset($order_intent->cart) || !isset($order_intent->cart->uuid)) {
-			return $result;
-		}
-
-		$cart = $order_intent->cart;
-		$cart_total = floatval($cart->total);
-		$customer_id = self::customer_id_from($order_intent, $cart);
-
-		$info = OsGiftCardsHelper::get_cart_credit($cart->uuid, $cart_total);
-
-		if ($info && !$info['reserved']) {
-			// Re-validate now (status, expiry, customer) rather than trusting what was true
-			// when the code was typed in, then take the credit.
-			$validation = OsGiftCardsHelper::validate_gift_card_for_use($info['gift_card']->code, $cart, $customer_id);
-			if (!$validation['is_valid']) {
-				return self::payment_error($result, $validation['message']);
-			}
-
-			$reservation = OsGiftCardsHelper::reserve_credit($validation['gift_card'], $info['credit'], $customer_id, $cart->uuid);
-			if (!$reservation['success']) {
-				return self::payment_error($result, __('Your gift card could not be charged. It may have been used by another order. Please check the balance and try again.', 'latepoint-plus'));
-			}
-			$info['credit'] = $reservation['amount'];
-		}
-
-		if (!$info) {
-			// A card was applied but no longer covers anything (emptied, expired, deactivated):
-			// stop rather than silently charging the customer a different amount.
-			$applied = OsGiftCardsHelper::get_applied_gift_card_from_cart($cart->uuid);
-			if ($applied && $applied->id && $cart_total > 0) {
-				return self::payment_error($result, __('The gift card on this order can no longer be used. Please remove it or use another payment method.', 'latepoint-plus'));
-			}
-			return $result;
-		}
-
-		// If the gift card covers the entire amount, no processor is needed.
-		if ($info['credit'] >= round($cart_total, 2)) {
-			$result['status'] = LATEPOINT_STATUS_SUCCESS;
-			$result['funds_status'] = LATEPOINT_TRANSACTION_FUNDS_STATUS_CAPTURED;
-			$result['payment_method'] = 'gift_card';
-			$result['payment_processor'] = 'gift_card';
-			$result['charge_amount'] = $info['credit'];
-			$result['message'] = __('Payment completed using gift card.', 'latepoint-plus');
-		}
-
-		return $result;
-	}
-
-	/**
-	 * Build a failed payment result.
-	 */
-	private static function payment_error($result, $message)
-	{
-		if (!is_array($result)) {
-			$result = array();
-		}
-		$result['status'] = defined('LATEPOINT_STATUS_ERROR') ? LATEPOINT_STATUS_ERROR : 'error';
-		$result['message'] = $message;
-		return $result;
-	}
-
-	/**
-	 * Best available customer ID for an order intent / cart / order.
-	 */
-	private static function customer_id_from($source, $cart = null)
-	{
-		if (!empty($source->customer_id)) {
-			return (int) $source->customer_id;
-		}
-		return OsGiftCardsHelper::current_customer_id($cart);
-	}
-
-	/**
-	 * Find the cart UUID that belongs to the checkout that created this order.
-	 */
-	private static function find_cart_uuid()
-	{
-		$cart_uuid = '';
-
-		if (isset($_POST['cart_uuid'])) {
-			$cart_uuid = sanitize_text_field(wp_unslash($_POST['cart_uuid']));
-		}
-
-		// LatePoint sends all form data nested inside a URL-encoded 'params' string.
-		if (empty($cart_uuid) && isset($_POST['params']) && is_string($_POST['params'])) {
-			$posted_params = array();
-			parse_str(wp_unslash($_POST['params']), $posted_params);
-			if (isset($posted_params['cart']['uuid'])) {
-				$cart_uuid = sanitize_text_field($posted_params['cart']['uuid']);
-			}
-		}
-
-		// Fallback: the cart UUID from the browser cookie.
-		if (empty($cart_uuid) && class_exists('OsCartsHelper') && method_exists('OsCartsHelper', 'get_cart_uuid')) {
-			$cart_uuid = OsCartsHelper::get_cart_uuid() ?: '';
-		}
-		if (empty($cart_uuid) && defined('LATEPOINT_CART_COOKIE') && isset($_COOKIE[LATEPOINT_CART_COOKIE])) {
-			$cart_uuid = sanitize_text_field(wp_unslash($_COOKIE[LATEPOINT_CART_COOKIE]));
-		}
-
-		return OsGiftCardsHelper::clean_cart_uuid($cart_uuid);
-	}
-
-	/**
-	 * Is a staff member signed in? Orders staff create by hand must never consume a gift
-	 * card just because a cart cookie happens to be present in their browser.
-	 */
-	private static function staff_is_signed_in()
-	{
-		if (class_exists('OsAuthHelper') && method_exists('OsAuthHelper', 'is_admin_logged_in') && OsAuthHelper::is_admin_logged_in()) {
-			return true;
-		}
-		return function_exists('current_user_can') && current_user_can('manage_options');
-	}
-
-	/**
-	 * Attach the credit reserved at checkout to the order that was just created.
-	 *
-	 * @param object $order Order object.
-	 */
-	public static function on_order_created($order)
-	{
-		// Another module already settled its own gift card payment for this order.
-		if (self::$suppress_order_created || empty($order->id)) {
-			return;
-		}
-
-		$cart_uuid = self::find_cart_uuid();
-		if (empty($cart_uuid)) {
-			return;
-		}
-
-		$customer_id = isset($order->customer_id) ? (int) $order->customer_id : null;
-
-		// 1. Normal path: credit was reserved by process_gift_card_payment().
-		$reservation = OsGiftCardsHelper::claim_reservation($cart_uuid);
-		if ($reservation) {
-			OsGiftCardsHelper::attach_reservation_to_order($reservation, $order, $customer_id);
-			OsGiftCardsHelper::remove_gift_card_from_cart($cart_uuid);
-			return;
-		}
-
-		// 2. Fallback for checkouts that skipped the payment filter (for example a zero-amount
-		// order): take the credit now. Never for staff-created orders, never twice.
-		if (self::staff_is_signed_in()) {
-			return;
-		}
-		if (class_exists('OsMetaHelper') && OsMetaHelper::get_order_meta_by_key('gift_card_code', $order->id)) {
-			return;
-		}
-
-		$gift_card = OsGiftCardsHelper::get_applied_gift_card_from_cart($cart_uuid);
-		if (!$gift_card || !$gift_card->id) {
-			return;
-		}
-
-		$credit_to_apply = OsGiftCardsHelper::calculate_credit_to_apply($gift_card, floatval($order->total));
-		if ($credit_to_apply <= 0) {
-			return;
-		}
-
-		$result = OsGiftCardsHelper::process_gift_card_payment($gift_card, $order, $credit_to_apply, $customer_id);
-
-		if ($result['success']) {
-			OsGiftCardsHelper::remove_gift_card_from_cart($cart_uuid);
-			return;
-		}
-
-		// The order exists and cannot be un-created here, so make the problem impossible to miss.
-		self::flag_deduction_failure($order, $gift_card->code, $credit_to_apply);
-	}
-
-	/**
-	 * Record and report an order whose gift card credit could not be taken.
-	 */
-	private static function flag_deduction_failure($order, $code, $credit)
-	{
-		if (class_exists('OsMetaHelper')) {
-			OsMetaHelper::save_order_meta_by_key('gift_card_deduction_failed', $code . ':' . $credit, $order->id);
-		}
-
-		error_log(sprintf('[LatePoint+ Gift Cards] Could not deduct %s from %s for order #%d.', $credit, $code, (int) $order->id));
-
-		wp_mail(
-			get_option('admin_email'),
-			sprintf(__('[%s] Gift card payment needs attention', 'latepoint-plus'), wp_specialchars_decode(get_option('blogname'), ENT_QUOTES)),
-			sprintf(
-				/* translators: 1: order id, 2: gift card code, 3: amount */
-				__("Order #%1\$d was created with gift card %2\$s (credit %3\$s) but the credit could not be taken, for example because the card was used by another order at the same time.\n\nPlease review the order and collect the payment or cancel it.", 'latepoint-plus'),
-				(int) $order->id,
-				$code,
-				$credit
-			)
-		);
-
-		do_action('latepoint_gift_card_deduction_failed', $order, $code, $credit);
-	}
-
-	/**
-	 * Give gift card credit back when an order is cancelled or refunded. Safe to run on
-	 * every update: only credit that was taken and not yet returned is given back.
-	 *
-	 * @param object      $order     Order after the update.
-	 * @param object|null $old_order Order before the update.
-	 */
-	public static function on_order_updated($order, $old_order = null)
-	{
-		if (empty($order->id) || empty($order->status)) {
-			return;
-		}
-		$returned_states = array('cancelled', 'canceled', 'refunded');
-		$new_status = strtolower((string) $order->status);
-		$old_status = $old_order && isset($old_order->status) ? strtolower((string) $old_order->status) : '';
-
-		if (in_array($new_status, $returned_states, true) && $new_status !== $old_status) {
-			OsGiftCardsHelper::refund_order_credit(
-				(int) $order->id,
-				null,
-				sprintf(
-					/* translators: %d: order id */
-					__('Order #%d cancelled or refunded', 'latepoint-plus'),
-					(int) $order->id
-				)
-			);
-		}
-	}
-
-	/**
-	 * Show gift card info on order admin view.
-	 *
-	 * @param object $order Order object.
-	 */
-	public static function show_gift_card_on_order($order)
-	{
-		if (!class_exists('OsMetaHelper')) {
-			return;
-		}
-
-		$gift_card_code = OsMetaHelper::get_order_meta_by_key('gift_card_code', $order->id);
-		$gift_card_amount = OsMetaHelper::get_order_meta_by_key('gift_card_amount', $order->id);
-
-		if (empty($gift_card_code)) {
-			return;
-		}
-
-		$formatted_amount = class_exists('OsMoneyHelper')
-			? OsMoneyHelper::format_price($gift_card_amount, true, false)
-			: number_format(floatval($gift_card_amount), 2);
+		$applied = OsGiftCardsHelper::get_credit_for_cart( $cart );
 		?>
-		<div class="lp-gift-card-order-info">
-			<div class="info-label"><?php esc_html_e('Gift Card Used:', 'latepoint-plus'); ?></div>
-			<div class="info-value">
-				<span class="gift-card-code"><?php echo esc_html($gift_card_code); ?></span>
-				<span class="gift-card-amount"><?php echo esc_html($formatted_amount); ?></span>
-			</div>
-			<?php if (OsGiftCardsHelper::get_refundable_for_order($order->id)): ?>
-				<a href="#" class="latepoint-btn latepoint-btn-outline latepoint-btn-sm"
-					data-os-prompt="<?php echo esc_attr__('Return the gift card credit used on this order to the card?', 'latepoint-plus'); ?>"
-					data-os-params="<?php echo esc_attr(http_build_query(array('order_id' => (int) $order->id))); ?>"
-					data-os-success-action="reload"
-					data-os-action="<?php echo esc_attr(OsRouterHelper::build_route_name('gift_cards', 'refund_order_credit')); ?>">
-					<?php esc_html_e('Return credit to gift card', 'latepoint-plus'); ?>
-				</a>
+		<div class="lpgc-checkout">
+			<?php if ( $applied ) : ?>
+				<div class="lpgc-applied">
+					<span>
+						<?php
+						echo esc_html(
+							sprintf(
+								/* translators: 1: gift card code, 2: amount */
+								__( '%1$s applied: %2$s', 'latepoint-plus' ),
+								$applied['gift_card']->code,
+								OsMoneyHelper::format_price( $applied['credit'], true, false )
+							)
+						);
+						?>
+					</span>
+					<button type="button" class="lpgc-remove"><?php esc_html_e( 'Remove', 'latepoint-plus' ); ?></button>
+				</div>
+			<?php else : ?>
+				<label class="lpgc-label" for="lpgc-code"><?php esc_html_e( 'Have a gift card?', 'latepoint-plus' ); ?></label>
+				<div class="lpgc-row">
+					<input type="text" id="lpgc-code" class="lpgc-code" autocomplete="off" autocapitalize="characters" placeholder="<?php esc_attr_e( 'Gift card code', 'latepoint-plus' ); ?>">
+					<button type="button" class="lpgc-apply"><?php esc_html_e( 'Apply', 'latepoint-plus' ); ?></button>
+				</div>
 			<?php endif; ?>
+			<div class="lpgc-message" role="alert"></div>
 		</div>
 		<?php
+	}
+
+	/**
+	 * Reduce what the customer has to pay now (works for full and deposit payments).
+	 *
+	 * @param float       $amount Amount to charge.
+	 * @param OsCartModel $cart   Cart.
+	 * @return mixed
+	 */
+	public static function reduce_amount_to_charge( $amount, $cart ) {
+		$applied = OsGiftCardsHelper::get_credit_for_cart( $cart );
+		if ( ! $applied ) {
+			return $amount;
+		}
+
+		return OsMoneyHelper::pad_to_db_format( max( 0, floatval( $amount ) - $applied['credit'] ) );
+	}
+
+	/**
+	 * Remember the card on the order intent, so it survives redirects and payment webhooks.
+	 *
+	 * @param OsOrderIntentModel $order_intent Order intent.
+	 * @param OsCartModel        $cart         Cart.
+	 * @return OsOrderIntentModel
+	 */
+	public static function store_on_order_intent( $order_intent, $cart ) {
+		$data = json_decode( (string) $order_intent->payment_data, true );
+		$data = is_array( $data ) ? $data : array();
+		unset( $data['gift_card_code'], $data['gift_card_credit'] );
+
+		$applied = OsGiftCardsHelper::get_credit_for_cart( $cart, $order_intent->customer_id );
+		if ( $applied ) {
+			$data['gift_card_code']   = $applied['gift_card']->code;
+			$data['gift_card_credit'] = OsMoneyHelper::pad_to_db_format( $applied['credit'] );
+
+			// Processors read specs_charge_amount, which LatePoint builds from the full total.
+			$order_intent->specs_charge_amount = OsPaymentsHelper::convert_charge_amount_to_requirements( $order_intent->charge_amount, $cart );
+		}
+
+		$order_intent->payment_data = wp_json_encode( $data );
+
+		return $order_intent;
+	}
+
+	/**
+	 * Skip the payment steps when the gift card leaves nothing to pay.
+	 *
+	 * @param bool        $skip      Skip flag.
+	 * @param string      $step_code Step code.
+	 * @param OsCartModel $cart      Cart.
+	 * @return bool
+	 */
+	public static function skip_payment_steps( $skip, $step_code, $cart ) {
+		if ( $skip || 0 !== strpos( $step_code, 'payment__' ) || ! $cart ) {
+			return $skip;
+		}
+
+		$applied = OsGiftCardsHelper::get_credit_for_cart( $cart );
+		if ( ! $applied ) {
+			return $skip;
+		}
+
+		if ( $applied['credit'] >= floatval( $cart->get_total() ) ) {
+			OsStepsHelper::set_zero_cost_payment_fields();
+			return true;
+		}
+
+		// The card covers the deposit: there is nothing to enter on the payment form.
+		if ( 'payment__pay' === $step_code && LATEPOINT_PAYMENT_TIME_NOW === $cart->payment_time && floatval( $cart->amount_to_charge() ) <= 0 ) {
+			return true;
+		}
+
+		return $skip;
+	}
+
+	/**
+	 * Show the gift card below the total on the booking summary.
+	 *
+	 * @param array       $rows Price breakdown rows.
+	 * @param OsCartModel $cart Cart.
+	 * @return array
+	 */
+	public static function add_gift_card_to_cart_breakdown( $rows, $cart ) {
+		$applied = OsGiftCardsHelper::get_credit_for_cart( $cart );
+		if ( ! $applied ) {
+			return $rows;
+		}
+
+		$due = max( 0, floatval( $cart->get_total() ) - $applied['credit'] );
+
+		$rows['payments']   = isset( $rows['payments'] ) && is_array( $rows['payments'] ) ? $rows['payments'] : array();
+		$rows['payments'][] = array(
+			'label'     => __( 'Gift card', 'latepoint-plus' ),
+			'raw_value' => OsMoneyHelper::pad_to_db_format( -$applied['credit'] ),
+			'value'     => '-' . OsMoneyHelper::format_price( $applied['credit'], true, false ),
+			'type'      => 'credit',
+		);
+		$rows['balance']    = array(
+			'label'     => __( 'Left to pay', 'latepoint-plus' ),
+			'raw_value' => OsMoneyHelper::pad_to_db_format( $due ),
+			'value'     => OsMoneyHelper::format_price( $due, true, false ),
+			'style'     => 'total',
+		);
+
+		return $rows;
+	}
+
+	/**
+	 * Stop a free checkout if the card can no longer cover it.
+	 *
+	 * When money has already been taken by a processor the order is never blocked;
+	 * any shortfall then shows as balance due.
+	 *
+	 * @param OsOrderModel $order Order about to be saved.
+	 * @return OsOrderModel
+	 * @throws Exception When the gift card cannot cover the order.
+	 */
+	public static function verify_balance_before_order( $order ) {
+		$code   = $order->get_initial_payment_data_value( 'gift_card_code' );
+		$credit = floatval( $order->get_initial_payment_data_value( 'gift_card_credit' ) );
+
+		if ( $code && $credit > 0 && floatval( $order->get_initial_payment_data_value( 'charge_amount' ) ) <= 0 ) {
+			$gift_card = OsGiftCardsHelper::find_by_code( $code );
+			if ( ! $gift_card || ! $gift_card->is_valid() || round( $gift_card->get_available_balance(), 2 ) < round( $credit, 2 ) ) {
+				throw new Exception( esc_html__( 'Your gift card balance has changed. Please remove it and apply it again.', 'latepoint-plus' ) );
+			}
+		}
+
+		return $order;
+	}
+
+	/**
+	 * Take the money off the card and record it against the order.
+	 *
+	 * @param OsOrderModel $order Order.
+	 */
+	public static function on_order_created( $order ) {
+		if ( self::$suppress_order_created ) {
+			return;
+		}
+		$code   = $order->get_initial_payment_data_value( 'gift_card_code' );
+		$credit = floatval( $order->get_initial_payment_data_value( 'gift_card_credit' ) );
+
+		if ( ! $code || $credit <= 0 || OsGiftCardsHelper::get_order_charges( $order->id ) ) {
+			return;
+		}
+
+		$gift_card = OsGiftCardsHelper::find_by_code( $code );
+		if ( ! $gift_card ) {
+			return;
+		}
+
+		$amount = $gift_card->deduct_balance(
+			$credit,
+			$order->id,
+			$order->customer_id,
+			/* translators: %s: order confirmation code */
+			sprintf( __( 'Payment for order %s', 'latepoint-plus' ), $order->confirmation_code )
+		);
+
+		$cart_uuid = OsCartsHelper::get_cart_uuid();
+		if ( $cart_uuid ) {
+			OsGiftCardsHelper::remove_gift_card_from_cart( $cart_uuid );
+		}
+
+		if ( $amount <= 0 ) {
+			return;
+		}
+
+		$transaction                  = new OsTransactionModel();
+		$transaction->order_id        = $order->id;
+		$transaction->customer_id     = $order->customer_id;
+		$transaction->processor       = 'gift_card';
+		$transaction->payment_method  = 'gift_card';
+		$transaction->payment_portion = $amount >= floatval( $order->total ) ? LATEPOINT_PAYMENT_PORTION_FULL : LATEPOINT_PAYMENT_PORTION_CUSTOM;
+		$transaction->kind            = LATEPOINT_TRANSACTION_KIND_CAPTURE;
+		$transaction->amount          = OsMoneyHelper::pad_to_db_format( $amount );
+		$transaction->status          = LATEPOINT_TRANSACTION_STATUS_SUCCEEDED;
+		$transaction->token           = $gift_card->code;
+		$transaction->notes           = __( 'Paid with gift card', 'latepoint-plus' );
+		$transaction->save();
+
+		self::adjust_invoices( $order, $transaction );
+		$order->determine_payment_status();
+
+		do_action( 'latepoint_gift_card_payment_processed', $gift_card, $order, $amount );
+	}
+
+	/**
+	 * Make LatePoint's invoices ask only for what is still owed.
+	 *
+	 * Together the invoices of an order should add up to its total minus what the
+	 * gift card paid. A deposit booking has a second, draft invoice for the
+	 * remainder, so drafts are reduced as well (newest first).
+	 *
+	 * @param OsOrderModel       $order       Order.
+	 * @param OsTransactionModel $transaction Gift card transaction.
+	 */
+	private static function adjust_invoices( $order, $transaction ) {
+		$invoices = new OsInvoiceModel();
+		$invoices = $invoices->where( array( 'order_id' => $order->id ) )->order_by( 'id desc' )->get_results_as_models();
+
+		if ( ! $invoices ) {
+			return;
+		}
+
+		$card  = round( floatval( $transaction->amount ), 2 );
+		$total = round( floatval( $order->total ), 2 );
+
+		if ( $card >= $total ) {
+			// Fully covered: attach the card payment to the first invoice and mark them paid.
+			$first = end( $invoices );
+			$transaction->update_attributes( array( 'invoice_id' => $first->id ) );
+			foreach ( $invoices as $invoice ) {
+				$invoice->change_status( LATEPOINT_INVOICE_STATUS_PAID );
+			}
+			return;
+		}
+
+		$invoiced = 0;
+		foreach ( $invoices as $invoice ) {
+			$invoiced += floatval( $invoice->charge_amount );
+		}
+		$excess = round( $invoiced - ( $total - $card ), 2 );
+
+		$unpaid = array( LATEPOINT_INVOICE_STATUS_OPEN, LATEPOINT_INVOICE_STATUS_DRAFT );
+		foreach ( $invoices as $invoice ) {
+			if ( ! in_array( $invoice->status, $unpaid, true ) ) {
+				// A deposit that the card covered completely leaves an empty invoice behind.
+				if ( floatval( $invoice->charge_amount ) <= 0 ) {
+					$invoice->delete();
+				}
+				continue;
+			}
+			if ( $excess <= 0 ) {
+				continue;
+			}
+			$cut    = min( $excess, floatval( $invoice->charge_amount ) );
+			$excess = round( $excess - $cut, 2 );
+			$charge = round( floatval( $invoice->charge_amount ) - $cut, 2 );
+			if ( $charge <= 0 ) {
+				$invoice->delete();
+			} else {
+				$invoice->update_attributes( array( 'charge_amount' => OsMoneyHelper::pad_to_db_format( $charge ) ) );
+			}
+		}
+	}
+
+	/**
+	 * Return credit when an order is cancelled.
+	 *
+	 * @param OsOrderModel $order     Order.
+	 * @param OsOrderModel $old_order Previous state.
+	 */
+	public static function on_order_updated( $order, $old_order ) {
+		if ( LATEPOINT_ORDER_STATUS_CANCELLED === $order->status && LATEPOINT_ORDER_STATUS_CANCELLED !== $old_order->status ) {
+			self::refund_order( $order->id );
+		}
+	}
+
+	/**
+	 * Return whatever the gift cards paid on this order and has not yet been returned.
+	 *
+	 * @param int $order_id Order ID.
+	 */
+	public static function refund_order( $order_id ) {
+		$order = new OsOrderModel( $order_id );
+
+		foreach ( OsGiftCardsHelper::get_order_charges( $order_id ) as $gift_card_id => $amount ) {
+			if ( $amount <= 0 ) {
+				continue;
+			}
+			$gift_card = new OsGiftCardModel( $gift_card_id );
+			if ( $gift_card->id ) {
+				OsGiftCardsHelper::refund_to_gift_card( $gift_card, $order, $amount, $order->customer_id );
+			}
+		}
+	}
+
+	/**
+	 * Name shown for gift card payments.
+	 *
+	 * @param array $methods Payment methods.
+	 * @return array
+	 */
+	public static function add_payment_method_name( $methods ) {
+		$methods['gift_card'] = __( 'Gift Card', 'latepoint-plus' );
+		return $methods;
 	}
 
 	/**
